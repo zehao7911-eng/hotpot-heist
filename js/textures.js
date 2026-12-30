@@ -306,6 +306,94 @@ function createBowlInsideTex() {
   return finishTex(c, 1, 1);
 }
 
+// 8. Glowing Painted Shoji Paper Window Texture (Warm Golden Evening Gradient + Delicate Bamboo Silhouettes!)
+function createShojiPaperTex() {
+  const W = 256;
+  const H = 256;
+  const c = makeCanvas(W, H);
+  const g = c.getContext('2d');
+
+  const grad = g.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0.0, '#ffd485');
+  grad.addColorStop(0.55, '#ffe7b3');
+  grad.addColorStop(1.0, '#fff5db');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, W, H);
+
+  // Subtle soft evening moon glow behind shoji paper
+  const glow = g.createRadialGradient(178, 74, 8, 178, 74, 86);
+  glow.addColorStop(0, 'rgba(255, 254, 240, 0.95)');
+  glow.addColorStop(1, 'rgba(255, 232, 165, 0)');
+  g.fillStyle = glow;
+  g.fillRect(0, 0, W, H);
+
+  // Delicate backlit bamboo stalks & leaves silhouette (Miyazaki / Izakaya warmth!)
+  g.strokeStyle = 'rgba(138, 86, 44, 0.24)';
+  g.fillStyle = 'rgba(138, 86, 44, 0.24)';
+  g.lineWidth = 5;
+  for (const [bx, lean] of [[52, 8], [84, -6], [202, -10]]) {
+    g.beginPath();
+    g.moveTo(bx, H);
+    g.quadraticCurveTo(bx + lean, H * 0.5, bx + lean * 1.4, 18);
+    g.stroke();
+    for (let k = 0; k < 4; k++) {
+      const ly = 56 + k * 46;
+      const lx = bx + lean * (1 - k * 0.22);
+      g.beginPath();
+      g.ellipse(lx + (k % 2 === 0 ? 18 : -18), ly, 20, 5, k % 2 === 0 ? -0.45 : 0.45, 0, Math.PI * 2);
+      g.fill();
+    }
+  }
+  return finishTex(c, 1, 1);
+}
+
+// 9. Warm Cedar Wood Wall Panelling Texture (replaces flat dark brown upper wall!)
+function createCedarWallTex() {
+  const W = 256;
+  const H = 256;
+  const c = makeCanvas(W, H);
+  const g = c.getContext('2d');
+  g.fillStyle = '#4c2414';
+  g.fillRect(0, 0, W, H);
+  for (let y = 0; y < H; y += 32) {
+    g.fillStyle = (y / 32) % 2 === 0 ? '#552917' : '#482112';
+    g.fillRect(0, y + 1, W, 30);
+    g.fillStyle = 'rgba(255, 204, 138, 0.08)';
+    g.fillRect(0, y + 2, W, 2);
+    g.fillStyle = 'rgba(24, 9, 4, 0.48)';
+    g.fillRect(0, y, W, 2);
+  }
+  return finishTex(c, 4, 2);
+}
+
+// 10. Warm Izakaya Signboard Plaque ("HOTPOT HEIST" lacquered wood & gold!)
+function createIzakayaSignTex() {
+  const W = 512;
+  const H = 128;
+  const c = makeCanvas(W, H);
+  const g = c.getContext('2d');
+  g.fillStyle = '#240f0b';
+  g.fillRect(0, 0, W, H);
+  g.strokeStyle = '#f2c86b';
+  g.lineWidth = 8;
+  g.strokeRect(8, 8, W - 16, H - 16);
+  g.strokeStyle = '#b8222a';
+  g.lineWidth = 4;
+  g.strokeRect(18, 18, W - 36, H - 36);
+
+  // Decorative gold corner knots
+  g.fillStyle = '#ffe285';
+  for (const [x, y] of [[34, 64], [W - 34, 64]]) {
+    g.beginPath(); g.arc(x, y, 10, 0, Math.PI * 2); g.fill();
+  }
+  g.fillStyle = '#ffe89e';
+  g.font = '900 44px "Arial Rounded MT Bold", "Arial Black", sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText('HOTPOT HEIST', W * 0.5, H * 0.52);
+  return finishTex(c, 1, 1);
+}
+
 export function createHotpotTextures() {
   return {
     walnut: createWalnutTableTex(),
@@ -317,6 +405,9 @@ export function createHotpotTextures() {
     naruto: createNarutoTex(),
     shrimp: createShrimpTex(),
     bamboo: createBambooTex(),
+    shoji: createShojiPaperTex(),
+    cedarWall: createCedarWallTex(),
+    signPlaque: createIzakayaSignTex(),
     lampPool: createRadialGlow('rgba(255, 226, 108, 0.92)', 'rgba(255, 186, 62, 0.40)', 'rgba(255, 160, 40, 0.0)'),
     shadow: createRadialGlow('rgba(28, 10, 6, 0.52)', 'rgba(28, 10, 6, 0.22)', 'rgba(28, 10, 6, 0.0)'),
     goldHalo: createRadialGlow('rgba(255, 235, 120, 0.96)', 'rgba(255, 195, 58, 0.42)', 'rgba(255, 170, 30, 0.0)'),
