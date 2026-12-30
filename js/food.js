@@ -64,8 +64,8 @@ export const DINER_ROSTER = [
     hex: '#d9643a',
     seatPos: [3.76, -0.15],
     bowlPos: [3.42, -1.55],
-    pawPos: [3.30, 1.00, -0.66],
-    restTip: [2.42, 0.72, -0.52],
+    pawPos: [3.38, 0.98, -0.42],
+    restTip: [2.25, 0.72, -0.18],
     facing: -Math.PI * 0.5,
     chopCol: 0xa663e8,
   },
@@ -357,14 +357,20 @@ export function createHotpotModels(tex) {
         ear.position.set(sx * 0.38, 0.38, -0.02);
         head.add(ear);
       }
-      // Festive Crimson Izakaya Headband (Hachimaki) with Knot!
+      // Festive Crimson Izakaya Headband (Hachimaki) with Cute Trailing Tails Visible From Behind!
       const band = new THREE.Mesh(new THREE.TorusGeometry(0.50, 0.072, 10, 26), mAcc);
       band.rotation.x = Math.PI * 0.5;
       band.position.y = 0.22;
       head.add(band);
-      const knot = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), mWhite);
-      knot.position.set(0.32, 0.24, 0.42);
+      const knot = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), mWhite);
+      knot.position.set(0, 0.22, -0.52);
       head.add(knot);
+      for (const sx of [-1, 1]) {
+        const tail = new THREE.Mesh(new THREE.CapsuleGeometry(0.055, 0.26, 6, 10), mAcc);
+        tail.position.set(sx * 0.14, 0.10, -0.58);
+        tail.rotation.set(0.32, 0, sx * 0.42);
+        head.add(tail);
+      }
     } else {
       for (const sx of [-1, 1]) {
         const ear = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.38, 12), mEar);
@@ -385,6 +391,18 @@ export function createHotpotModels(tex) {
     const nose = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), mEye);
     nose.position.set(0, -0.03, 0.55);
     head.add(nose);
+
+    // Animated Chubby Waving Paws (adds tons of charm & expression when cheering or winning!)
+    const pawL = new THREE.Mesh(new THREE.CapsuleGeometry(0.13, 0.22, 8, 12), spec.species === 'panda' ? mEar : mBody);
+    pawL.position.set(-0.56, 0.54, 0.16);
+    pawL.rotation.z = -0.55;
+    pawL.castShadow = true;
+    rig.add(pawL);
+    const pawR = new THREE.Mesh(new THREE.CapsuleGeometry(0.13, 0.22, 8, 12), spec.species === 'panda' ? mEar : mBody);
+    pawR.position.set(0.56, 0.54, 0.16);
+    pawR.rotation.z = 0.55;
+    pawR.castShadow = true;
+    rig.add(pawR);
 
     // Spicy Red Steam Ears (pops when stunned by Ghost Pepper!)
     const spicyGlow = new THREE.Group();
@@ -413,8 +431,10 @@ export function createHotpotModels(tex) {
     // ==================== 3D ARTICULATED BAMBOO CHOPSTICKS PAIR ====================
     const chopRoot = new THREE.Group();
     const chopMat = new THREE.MeshPhysicalMaterial({ color: spec.chopCol, roughness: 0.28, clearcoat: 0.65 });
+    const chopGoldMat = mGoldGlow;
     const tipMat = new THREE.MeshStandardMaterial({ color: 0x3b2314, roughness: 0.45 });
 
+    const stickMeshes = [];
     function makeStick(isRight) {
       const pivot = new THREE.Group();
       // Sleek 1.58m bamboo chopsticks: thin tip at z = 0, shaft extends +Z cleanly to diner's right paw with zero rear overhang!
@@ -423,6 +443,7 @@ export function createHotpotModels(tex) {
       stick.position.z = 0.82;
       stick.castShadow = true;
       pivot.add(stick);
+      stickMeshes.push(stick);
       const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.024, 0.34, 8), tipMat);
       tip.rotation.x = Math.PI * 0.5;
       tip.position.z = 0.17;
@@ -448,11 +469,16 @@ export function createHotpotModels(tex) {
       root,
       rig,
       head,
+      pawL,
+      pawR,
       spicyGlow,
       crown,
       chopRoot,
       stickL,
       stickR,
+      stickMeshes,
+      chopMat,
+      chopGoldMat,
       bowlStack,
       bowlGeo,
       mPorcelain,
