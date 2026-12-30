@@ -69,7 +69,8 @@ export function createHotpotTable(scene, tex, models) {
   const mLacquerRed = new THREE.MeshPhysicalMaterial({ color: 0xb8222a, roughness: 0.20, clearcoat: 0.90 });
   const mWoodDark = new THREE.MeshStandardMaterial({ color: 0x472312, roughness: 0.48 });
   const mBamboo = new THREE.MeshStandardMaterial({ map: tex.bamboo, roughness: 0.55 });
-  const mShoji = new THREE.MeshBasicMaterial({ color: 0xffe9ba });
+  const mShoji = new THREE.MeshBasicMaterial({ map: tex.shoji });
+  const mCedarWall = new THREE.MeshStandardMaterial({ map: tex.cedarWall, roughness: 0.62 });
   const mNoren = new THREE.MeshStandardMaterial({ color: 0x1d3b58, roughness: 0.72 });
 
   // 1. RICH LACQUERED WALNUT DINING TABLE SURFACE (Edge-to-Edge across ALL aspect ratios!)
@@ -94,9 +95,9 @@ export function createHotpotTable(scene, tex, models) {
     root.add(trim);
   }
 
-  // 2. WARM IZAKAYA BACK WALL (`z = -7.6`): Shoji Glowing Paper Screens & Indigo Noren Curtains!
-  const backPanel = new THREE.Mesh(new THREE.BoxGeometry(24, 6.5, 0.4), mWoodDark);
-  backPanel.position.set(0, 3.25, -7.85);
+  // 2. WARM IZAKAYA BACK WALL (`z = -7.6`): Cedar Wood Panelling, Backlit Bamboo Shoji Screens, Noren, Sign Plaque & Glowing Fairy Lanterns!
+  const backPanel = new THREE.Mesh(new THREE.BoxGeometry(24, 9.5, 0.4), mCedarWall);
+  backPanel.position.set(0, 4.75, -7.85);
   root.add(backPanel);
 
   for (const sx of [-3.3, 0, 3.3]) {
@@ -115,7 +116,7 @@ export function createHotpotTable(scene, tex, models) {
       root.add(bar);
     }
   }
-  // Hanging Indigo Noren Valance Panels + Warm Cedar Beam & Glowing Hanging Paper Lanterns along upper izakaya wall!
+  // Hanging Indigo Noren Valance Panels + Warm Cedar Beam + Glowing Izakaya Sign Plaque + Hanging Ribbed Chochin Lanterns & Fairy Bulbs!
   const beam = new THREE.Mesh(new THREE.BoxGeometry(16, 0.34, 0.42), mWoodDark);
   beam.position.set(0, 4.18, -7.25);
   root.add(beam);
@@ -123,7 +124,28 @@ export function createHotpotTable(scene, tex, models) {
   beamBrass.position.set(0, 4.02, -7.24);
   root.add(beamBrass);
 
-  const hangGlowMat = new THREE.MeshBasicMaterial({ color: 0xffe9a8 });
+  // Lacquered Wood & Gold Izakaya Signboard Plaque centered above the Noren!
+  const signPlaque = new THREE.Mesh(
+    new THREE.BoxGeometry(4.4, 1.12, 0.16),
+    new THREE.MeshStandardMaterial({ map: tex.signPlaque, roughness: 0.32 })
+  );
+  signPlaque.position.set(0, 5.18, -7.48);
+  root.add(signPlaque);
+
+  // Twinkling warm golden fairy-light string across the upper cedar beam!
+  const fairyBulbs = [];
+  const fairyMat = new THREE.MeshBasicMaterial({ color: 0xfff0a0 });
+  for (let i = -8; i <= 8; i++) {
+    const u = i / 8;
+    const fx = u * 5.6;
+    const fy = 4.28 - Math.cos(u * Math.PI * 1.5) * 0.16;
+    const fb = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 6), fairyMat);
+    fb.position.set(fx, fy, -7.02);
+    root.add(fb);
+    fairyBulbs.push({ mesh: fb, ph: i * 0.65 });
+  }
+
+  const hangGlowMat = new THREE.MeshBasicMaterial({ color: 0xffebb0 });
   for (let i = -3; i <= 3; i++) {
     const cloth = new THREE.Mesh(new THREE.BoxGeometry(1.38, 1.15, 0.08), mNoren);
     cloth.position.set(i * 1.52, 3.45, -7.32);
@@ -131,15 +153,29 @@ export function createHotpotTable(scene, tex, models) {
     const crest = new THREE.Mesh(new THREE.RingGeometry(0.18, 0.28, 16), new THREE.MeshBasicMaterial({ color: 0xf4cf72, side: THREE.DoubleSide }));
     crest.position.set(i * 1.52, 3.38, -7.26);
     root.add(crest);
-    if (Math.abs(i) % 2 === 1) {
-      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.30, 14, 10), hangGlowMat);
-      bulb.scale.set(0.95, 1.28, 0.95);
-      bulb.position.set(i * 1.68, 4.82, -7.12);
-      root.add(bulb);
-      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.10, 10), mLacquerRed);
-      cap.position.set(i * 1.68, 5.20, -7.12);
-      root.add(cap);
+  }
+  // Four rich glowing Chochin paper lanterns with warm radial halos framing the signboard!
+  for (const lx of [-4.2, -2.75, 2.75, 4.2]) {
+    const lan = new THREE.Group();
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.36, 14, 10), hangGlowMat);
+    bulb.scale.set(0.95, 1.28, 0.95);
+    lan.add(bulb);
+    for (const ry of [-0.18, 0.18]) {
+      const band = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.028, 6, 16), mLacquerRed);
+      band.rotation.x = Math.PI * 0.5;
+      band.position.y = ry;
+      lan.add(band);
     }
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.24, 0.10, 10), mWoodDark);
+    cap.position.y = 0.45;
+    lan.add(cap);
+    const halo = new THREE.Sprite(
+      new THREE.SpriteMaterial({ map: tex.lampPool, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false })
+    );
+    halo.scale.setScalar(2.1);
+    lan.add(halo);
+    lan.position.set(lx, 5.10, -7.08);
+    root.add(lan);
   }
 
   // 3. 4 HANDCRAFTED WOVEN BAMBOO PLACEMATS + SESAME-SCALLION DIPPING SAUCE BOWLS!
@@ -313,6 +349,28 @@ export function createHotpotTable(scene, tex, models) {
   const brothMesh = new THREE.Mesh(brothGeo, brothMat);
   brothMesh.position.y = BROTH_Y;
   potGroup.add(brothMesh);
+
+  // Delicate Floating Culinary Broth Aromatics (Green Scallion Rings, Red Goji Berries, Star Anise Pods!)
+  const aromatics = [];
+  const scallionMat = new THREE.MeshStandardMaterial({ color: 0x3eb84c, roughness: 0.4 });
+  const gojiMat = new THREE.MeshPhysicalMaterial({ color: 0xe6292e, roughness: 0.2, clearcoat: 0.85 });
+  const aniseMat = new THREE.MeshStandardMaterial({ color: 0x5c2b14, roughness: 0.5 });
+  for (let i = 0; i < 16; i++) {
+    const isScallion = i % 3 !== 0;
+    const isGoji = i % 3 === 0 && i % 2 === 0;
+    const m = isScallion
+      ? new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.032, 6, 12), scallionMat)
+      : isGoji
+        ? new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.08, 5, 8), gojiMat)
+        : new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), aniseMat);
+    if (isScallion) m.rotation.x = Math.PI * 0.5;
+    else m.rotation.z = Math.PI * 0.5;
+    const ang = (i / 16) * Math.PI * 2 + 0.3;
+    const rad = 0.75 + (i % 4) * 0.44;
+    m.position.set(Math.cos(ang) * rad, BROTH_Y + 0.018, Math.sin(ang) * rad);
+    potGroup.add(m);
+    aromatics.push({ mesh: m, ang, rad, spd: (i % 2 === 0 ? 1 : -1) * (0.14 + (i % 3) * 0.05) });
+  }
 
   // Brass Slotted Stirring Ladle (sweeps dynamically through the broth during Whirlpool Stir!)
   const ladlePivot = new THREE.Group();
@@ -496,6 +554,20 @@ export function createHotpotTable(scene, tex, models) {
     brothUniforms.uTime.value = elapsed;
     brothUniforms.uSwirl.value = swirlAmt;
     brothUniforms.uFever.value = feverMode ? 1.0 : 0.0;
+
+    // Twinkling golden upper izakaya fairy bulbs!
+    for (const fb of fairyBulbs) {
+      fb.mesh.scale.setScalar(0.86 + Math.sin(elapsed * (feverMode ? 12 : 4.2) + fb.ph) * 0.22);
+    }
+    // Gently bobbing culinary broth aromatics (scallions, goji berries, star anise!)
+    for (const ar of aromatics) {
+      ar.ang += ar.spd * (1 + swirlAmt * 6.5) * dt;
+      ar.mesh.position.set(
+        Math.cos(ar.ang) * ar.rad,
+        BROTH_Y + 0.02 + Math.sin(elapsed * 3.8 + ar.ang * 3) * 0.015,
+        Math.sin(ar.ang) * ar.rad
+      );
+    }
 
     // Animated Brass Ladle Sweep during Broth Whirlpool!
     if (swirlAmt > 0.05) {
