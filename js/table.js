@@ -21,34 +21,32 @@ function makeYinYangDividerGeo(radius, height) {
 
 function makePaperLantern(tex) {
   const g = new THREE.Group();
-  const darkLacq = new THREE.MeshStandardMaterial({ color: 0x241410, roughness: 0.32, metalness: 0.2 });
-  const paper = new THREE.MeshBasicMaterial({ color: 0xfff1c4 });
-  const redBand = new THREE.MeshStandardMaterial({ color: 0xc9262e, roughness: 0.45 });
+  const darkLacq = new THREE.MeshStandardMaterial({ color: 0x241410, roughness: 0.28, metalness: 0.25 });
+  const paper = new THREE.MeshBasicMaterial({ map: tex.lanternPaper, color: new THREE.Color(1.24, 1.05, 0.78) });
+  const tasselMat = new THREE.MeshStandardMaterial({ color: 0xf2c96b, metalness: 0.5, roughness: 0.35 });
 
   const base = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 0.14, 14), darkLacq);
   base.position.y = 0.07;
   g.add(base);
-  const body = new THREE.Mesh(new THREE.SphereGeometry(0.42, 18, 14), paper);
-  body.scale.set(1.0, 1.25, 1.0);
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.43, 18, 14), paper);
+  body.scale.set(1.0, 1.28, 1.0);
   body.position.y = 0.58;
   g.add(body);
-  for (const py of [0.36, 0.80]) {
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.032, 8, 18), redBand);
-    ring.rotation.x = Math.PI * 0.5;
-    ring.position.y = py;
-    g.add(ring);
-  }
   const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.30, 0.12, 14), darkLacq);
-  cap.position.y = 1.08;
+  cap.position.y = 1.12;
   g.add(cap);
+  const knob = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), tasselMat);
+  knob.position.y = 1.22;
+  g.add(knob);
 
-  // Warm amber glow pool on the walnut dining table!
+  // Subtle cozy amber glow pool on the walnut dining table (never washes out the wood!)
   const pool = new THREE.Mesh(
-    new THREE.PlaneGeometry(3.2, 3.2),
+    new THREE.PlaneGeometry(2.5, 2.5),
     new THREE.MeshBasicMaterial({
       map: tex.lampPool,
+      color: 0xffa838,
       transparent: true,
-      opacity: 0.82,
+      opacity: 0.36,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     })
@@ -69,7 +67,7 @@ export function createHotpotTable(scene, tex, models) {
   const mLacquerRed = new THREE.MeshPhysicalMaterial({ color: 0xb8222a, roughness: 0.20, clearcoat: 0.90 });
   const mWoodDark = new THREE.MeshStandardMaterial({ color: 0x472312, roughness: 0.48 });
   const mBamboo = new THREE.MeshStandardMaterial({ map: tex.bamboo, roughness: 0.55 });
-  const mShoji = new THREE.MeshBasicMaterial({ map: tex.shoji });
+  const mShoji = new THREE.MeshBasicMaterial({ map: tex.shoji, color: new THREE.Color(0.92, 0.84, 0.72) });
   const mCedarWall = new THREE.MeshStandardMaterial({ map: tex.cedarWall, roughness: 0.62 });
   const mNoren = new THREE.MeshStandardMaterial({ color: 0x1d3b58, roughness: 0.72 });
 
@@ -124,57 +122,54 @@ export function createHotpotTable(scene, tex, models) {
   beamBrass.position.set(0, 4.02, -7.24);
   root.add(beamBrass);
 
-  // Lacquered Wood & Gold Izakaya Signboard Plaque centered above the Noren!
+  // Lacquered Wood & Gold Izakaya Signboard Plaque tucked cleanly BELOW the top HUD pills (zero HUD collision!)
   const signPlaque = new THREE.Mesh(
-    new THREE.BoxGeometry(4.4, 1.12, 0.16),
-    new THREE.MeshStandardMaterial({ map: tex.signPlaque, roughness: 0.32 })
+    new THREE.BoxGeometry(3.85, 0.96, 0.16),
+    new THREE.MeshStandardMaterial({ map: tex.signPlaque, roughness: 0.28 })
   );
-  signPlaque.position.set(0, 5.18, -7.48);
+  signPlaque.position.set(0, 4.65, -7.42);
   root.add(signPlaque);
 
-  // Twinkling warm golden fairy-light string across the upper cedar beam!
+  // Twinkling warm golden HDR fairy-light string across the upper cedar beam (blooms cleanly!)
   const fairyBulbs = [];
-  const fairyMat = new THREE.MeshBasicMaterial({ color: 0xfff0a0 });
+  const fairyMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.75, 1.46, 0.88) });
   for (let i = -8; i <= 8; i++) {
     const u = i / 8;
     const fx = u * 5.6;
-    const fy = 4.28 - Math.cos(u * Math.PI * 1.5) * 0.16;
+    const fy = 4.10 - Math.cos(u * Math.PI * 1.5) * 0.14;
     const fb = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 6), fairyMat);
     fb.position.set(fx, fy, -7.02);
     root.add(fb);
     fairyBulbs.push({ mesh: fb, ph: i * 0.65 });
   }
 
-  const hangGlowMat = new THREE.MeshBasicMaterial({ color: 0xffebb0 });
+  const hangGlowMat = new THREE.MeshBasicMaterial({ map: tex.lanternPaper, color: new THREE.Color(1.42, 1.16, 0.82) });
   for (let i = -3; i <= 3; i++) {
     const cloth = new THREE.Mesh(new THREE.BoxGeometry(1.38, 1.15, 0.08), mNoren);
-    cloth.position.set(i * 1.52, 3.45, -7.32);
+    cloth.position.set(i * 1.52, 3.35, -7.32);
     root.add(cloth);
     const crest = new THREE.Mesh(new THREE.RingGeometry(0.18, 0.28, 16), new THREE.MeshBasicMaterial({ color: 0xf4cf72, side: THREE.DoubleSide }));
-    crest.position.set(i * 1.52, 3.38, -7.26);
+    crest.position.set(i * 1.52, 3.28, -7.26);
     root.add(crest);
   }
-  // Four rich glowing Chochin paper lanterns with warm radial halos framing the signboard!
-  for (const lx of [-4.2, -2.75, 2.75, 4.2]) {
+  // Four rich sunset-glow Ribbed Chochin Paper Lanterns with gold tassels & soft bloom halos!
+  for (const lx of [-4.1, -2.6, 2.6, 4.1]) {
     const lan = new THREE.Group();
-    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.36, 14, 10), hangGlowMat);
-    bulb.scale.set(0.95, 1.28, 0.95);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.36, 16, 12), hangGlowMat);
+    bulb.scale.set(0.95, 1.32, 0.95);
     lan.add(bulb);
-    for (const ry of [-0.18, 0.18]) {
-      const band = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.028, 6, 16), mLacquerRed);
-      band.rotation.x = Math.PI * 0.5;
-      band.position.y = ry;
-      lan.add(band);
-    }
     const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.24, 0.10, 10), mWoodDark);
-    cap.position.y = 0.45;
+    cap.position.y = 0.48;
     lan.add(cap);
+    const tassel = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.26, 8), mBrass);
+    tassel.position.y = -0.56;
+    lan.add(tassel);
     const halo = new THREE.Sprite(
-      new THREE.SpriteMaterial({ map: tex.lampPool, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false })
+      new THREE.SpriteMaterial({ map: tex.lampPool, color: 0xffaa3b, transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending, depthWrite: false })
     );
     halo.scale.setScalar(2.1);
     lan.add(halo);
-    lan.position.set(lx, 5.10, -7.08);
+    lan.position.set(lx, 4.65, -7.02);
     root.add(lan);
   }
 
@@ -312,33 +307,33 @@ export function createHotpotTable(scene, tex, models) {
         float ang = uTime * (0.25 + uSwirl * 2.2);
         vec2 rp = mat2(cos(ang), -sin(ang), sin(ang), cos(ang)) * vLocal;
 
-        // Left Broth: Glossy Sichuan Ruby Chili Oil with shimmering fiery oil swirls!
+        // Left Broth (True Linear HDR): Deep Glossy Sichuan Ruby Chili Oil with fiery crimson swirls!
         float chiliSwirl = sin(rp.x * 2.6 + uTime * 2.2) * cos(rp.y * 2.4 - uTime * 1.9) * 0.5 + 0.5;
-        vec3 redCol = mix(vec3(0.76, 0.12, 0.08), vec3(0.95, 0.30, 0.10), chiliSwirl);
+        vec3 redCol = mix(vec3(0.30, 0.016, 0.008), vec3(0.66, 0.068, 0.014), chiliSwirl);
         float redBub = ringWave(vLocal, vec2(-1.1, -0.7), uTime, 0.65)
                      + ringWave(vLocal, vec2(-1.3, 0.9), uTime + 0.4, 0.72)
                      + ringWave(vLocal, vec2(-0.5, -1.4), uTime + 0.8, 0.60);
-        redCol += vec3(1.0, 0.62, 0.25) * redBub * 0.45;
+        redCol += vec3(0.95, 0.28, 0.05) * redBub * 0.36;
 
-        // Right Broth: Rich Creamy Golden Tonkotsu Bone Broth with delicate golden oil glints!
+        // Right Broth (True Linear HDR): Rich Velvety Golden Miso-Tonkotsu Ivory (high food contrast, ZERO whiteout!)
         float boneSwirl = sin(rp.x * 2.2 - uTime * 1.8) * cos(rp.y * 2.6 + uTime * 1.5) * 0.5 + 0.5;
-        vec3 goldCol = mix(vec3(0.90, 0.78, 0.54), vec3(1.0, 0.93, 0.76), boneSwirl);
+        vec3 goldCol = mix(vec3(0.38, 0.23, 0.072), vec3(0.58, 0.40, 0.16), boneSwirl);
         float goldBub = ringWave(vLocal, vec2(1.1, 0.6), uTime + 0.2, 0.62)
                       + ringWave(vLocal, vec2(1.2, -1.0), uTime + 0.6, 0.68)
                       + ringWave(vLocal, vec2(0.5, 1.3), uTime + 0.9, 0.58);
-        goldCol += vec3(1.0, 0.98, 0.90) * goldBub * 0.38;
+        goldCol += vec3(0.82, 0.64, 0.32) * goldBub * 0.26;
 
         vec3 col = mix(redCol, goldCol, isGoldenSide);
 
         // Blazing Golden Banquet Fever shimmer!
         float feverGlow = (sin(length(vLocal) * 6.0 - uTime * 8.0) * 0.5 + 0.5) * uFever;
-        col = mix(col, vec3(1.0, 0.85, 0.34), feverGlow * 0.38);
+        col = mix(col, vec3(0.95, 0.62, 0.14), feverGlow * 0.32);
 
-        // Soft inner pot rim shadow AO + bright overhead gloss highlight
-        float rimAO = smoothstep(R * 0.72, R, length(vLocal));
-        col *= (1.0 - rimAO * 0.28);
+        // Soft inner pot rim shadow AO + subtle glossy oil highlight
+        float rimAO = smoothstep(R * 0.68, R, length(vLocal));
+        col *= (1.0 - rimAO * 0.34);
         float spec = pow(max(0.0, 1.0 - length(vLocal - vec2(0.55, -0.75)) * 0.55), 5.0);
-        col += vec3(1.0, 0.97, 0.88) * spec * 0.24;
+        col += vec3(0.75, 0.62, 0.42) * spec * 0.18;
 
         gl_FragColor = vec4(col, 1.0);
       }
@@ -350,26 +345,55 @@ export function createHotpotTable(scene, tex, models) {
   brothMesh.position.y = BROTH_Y;
   potGroup.add(brothMesh);
 
-  // Delicate Floating Culinary Broth Aromatics (Green Scallion Rings, Red Goji Berries, Star Anise Pods!)
+  // Delicate Ghibli-Grade Culinary Broth Aromatics (Bok Choy Leaves, Sliced Lotus Wheels, Goji Berries, Star Anise!)
   const aromatics = [];
-  const scallionMat = new THREE.MeshStandardMaterial({ color: 0x3eb84c, roughness: 0.4 });
-  const gojiMat = new THREE.MeshPhysicalMaterial({ color: 0xe6292e, roughness: 0.2, clearcoat: 0.85 });
+  const bokMat = new THREE.MeshStandardMaterial({ color: 0x2d7a42, roughness: 0.45 });
+  const lotusMat = new THREE.MeshStandardMaterial({ color: 0xf7e6c4, roughness: 0.42 });
+  const gojiMat = new THREE.MeshPhysicalMaterial({ color: 0xd92626, roughness: 0.22, clearcoat: 0.85 });
   const aniseMat = new THREE.MeshStandardMaterial({ color: 0x5c2b14, roughness: 0.5 });
-  for (let i = 0; i < 16; i++) {
-    const isScallion = i % 3 !== 0;
-    const isGoji = i % 3 === 0 && i % 2 === 0;
-    const m = isScallion
-      ? new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.032, 6, 12), scallionMat)
-      : isGoji
-        ? new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.08, 5, 8), gojiMat)
-        : new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), aniseMat);
-    if (isScallion) m.rotation.x = Math.PI * 0.5;
-    else m.rotation.z = Math.PI * 0.5;
-    const ang = (i / 16) * Math.PI * 2 + 0.3;
-    const rad = 0.75 + (i % 4) * 0.44;
-    m.position.set(Math.cos(ang) * rad, BROTH_Y + 0.018, Math.sin(ang) * rad);
+  for (let i = 0; i < 12; i++) {
+    let m;
+    if (i % 4 === 0) {
+      m = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), bokMat);
+      m.scale.set(1.4, 0.15, 0.78);
+    } else if (i % 4 === 1) {
+      m = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.04, 12), lotusMat);
+    } else if (i % 4 === 2) {
+      m = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.09, 5, 8), gojiMat);
+      m.rotation.z = Math.PI * 0.5;
+    } else {
+      m = new THREE.Mesh(new THREE.OctahedronGeometry(0.10, 0), aniseMat);
+      m.scale.set(1.2, 0.45, 1.2);
+    }
+    const ang = (i / 12) * Math.PI * 2 + 0.35;
+    const rad = 0.85 + (i % 3) * 0.55;
+    m.position.set(Math.cos(ang) * rad, BROTH_Y + 0.015, Math.sin(ang) * rad);
     potGroup.add(m);
-    aromatics.push({ mesh: m, ang, rad, spd: (i % 2 === 0 ? 1 : -1) * (0.14 + (i % 3) * 0.05) });
+    aromatics.push({ mesh: m, ang, rad, spd: (i % 2 === 0 ? 1 : -1) * (0.12 + (i % 3) * 0.04) });
+  }
+
+  // Dynamic 3D Stretchy Melted Cheese Strand (stretches from broth to lifted Cheese Mochi!)
+  const cheeseStrand = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.045, 0.085, 1.0, 10),
+    models.mats.mMeltedCheese
+  );
+  cheeseStrand.visible = false;
+  root.add(cheeseStrand);
+
+  function setCheesePull(active, fromPos, toPos) {
+    if (!active) {
+      cheeseStrand.visible = false;
+      return;
+    }
+    cheeseStrand.visible = true;
+    const mid = fromPos.clone().add(toPos).multiplyScalar(0.5);
+    const len = fromPos.distanceTo(toPos);
+    cheeseStrand.position.copy(mid);
+    cheeseStrand.scale.set(Math.max(0.45, 1.2 - len * 0.22), Math.max(0.1, len), Math.max(0.45, 1.2 - len * 0.22));
+    cheeseStrand.quaternion.setFromUnitVectors(
+      new THREE.Vector3(0, 1, 0),
+      toPos.clone().sub(fromPos).normalize()
+    );
   }
 
   // Brass Slotted Stirring Ladle (sweeps dynamically through the broth during Whirlpool Stir!)
@@ -620,6 +644,7 @@ export function createHotpotTable(scene, tex, models) {
     root,
     spawnSplash,
     spawnRing,
+    setCheesePull,
     update,
   };
 }
