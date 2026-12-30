@@ -1,5 +1,6 @@
 import * as THREE from '../vendor/three.module.min.js';
 
+// Zero-Clipping Precision Seating, Bowl-Stack, Sauce-Dish & Over-the-Rim Chopstick Anchors!
 export const DINER_ROSTER = [
   {
     id: 'you',
@@ -11,11 +12,11 @@ export const DINER_ROSTER = [
     earCol: 0x221d24,
     accentCol: 0xe63946,
     hex: '#ff4d5a',
-    seatPos: [0, 4.95],
-    bowlPos: [1.45, 4.35],
-    saucePos: [-1.25, 4.35],
-    pawPos: [0.68, 1.00, 4.60],
-    restTip: [0.42, 0.72, 3.25],
+    seatPos: [0, 5.05],
+    bowlPos: [1.56, 4.46],
+    saucePos: [-1.36, 4.46],
+    pawPos: [0.76, 1.54, 4.48],
+    restTip: [0.58, 1.20, 3.22],
     facing: Math.PI,
     chopCol: 0xd9a85b,
   },
@@ -29,11 +30,11 @@ export const DINER_ROSTER = [
     earCol: 0xd97b29,
     accentCol: 0x2563eb,
     hex: '#f29f4b',
-    seatPos: [0, -5.05],
-    bowlPos: [-1.45, -4.38],
-    saucePos: [1.25, -4.38],
-    pawPos: [-0.68, 1.00, -4.72],
-    restTip: [-0.42, 0.72, -3.35],
+    seatPos: [0, -5.12],
+    bowlPos: [-1.56, -4.46],
+    saucePos: [1.36, -4.46],
+    pawPos: [-0.76, 1.54, -4.54],
+    restTip: [-0.58, 1.20, -3.32],
     facing: 0,
     chopCol: 0x3b72c9,
   },
@@ -47,11 +48,11 @@ export const DINER_ROSTER = [
     earCol: 0xd99934,
     accentCol: 0x2ec492,
     hex: '#f5b82e',
-    seatPos: [-3.78, -0.15],
-    bowlPos: [-3.42, 1.28],
-    saucePos: [-3.50, -1.42],
-    pawPos: [-3.30, 0.98, 0.36],
-    restTip: [-2.35, 0.72, 0.18],
+    seatPos: [-3.98, -0.15],
+    bowlPos: [-3.96, 1.84],
+    saucePos: [-3.62, -1.62],
+    pawPos: [-3.66, 1.38, 0.88],
+    restTip: [-2.86, 1.18, 0.62],
     facing: Math.PI * 0.5,
     chopCol: 0x2ec492,
   },
@@ -65,24 +66,43 @@ export const DINER_ROSTER = [
     earCol: 0x3a2018,
     accentCol: 0x9b5de5,
     hex: '#d9643a',
-    seatPos: [3.78, -0.15],
-    bowlPos: [3.42, -1.52],
-    saucePos: [3.50, 1.18],
-    pawPos: [3.34, 0.98, -0.40],
-    restTip: [2.25, 0.72, -0.18],
+    seatPos: [3.98, -0.15],
+    bowlPos: [3.96, -1.84],
+    saucePos: [3.62, 1.58],
+    pawPos: [3.64, 1.38, -0.78],
+    restTip: [2.86, 1.18, -0.56],
     facing: -Math.PI * 0.5,
     chopCol: 0xa663e8,
   },
 ];
 
-// Builds a genuine 8-petal fluted flower-cut Narutomaki fishcake geometry!
+// Smooth LatheGeometry Heirloom Japanese Donburi Porcelain Bowl (curved wall + foot ring + hollow rim!)
+function makeDonburiBowlGeo() {
+  const pts = [
+    new THREE.Vector2(0.0, 0.0),
+    new THREE.Vector2(0.24, 0.0),
+    new THREE.Vector2(0.26, 0.055),
+    new THREE.Vector2(0.39, 0.14),
+    new THREE.Vector2(0.50, 0.26),
+    new THREE.Vector2(0.55, 0.34),
+    new THREE.Vector2(0.515, 0.35),
+    new THREE.Vector2(0.45, 0.26),
+    new THREE.Vector2(0.32, 0.14),
+    new THREE.Vector2(0.0, 0.08),
+  ];
+  const geo = new THREE.LatheGeometry(pts, 26);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+// 8-Petal Fluted Flower-Cut Narutomaki Fishcake
 function makeFlutedNarutoGeo() {
   const shape = new THREE.Shape();
   const petals = 8;
   const steps = 48;
   for (let i = 0; i <= steps; i++) {
     const a = (i / steps) * Math.PI * 2;
-    const r = 0.42 + Math.sin(a * petals) * 0.048;
+    const r = 0.40 + Math.sin(a * petals) * 0.045;
     const x = Math.cos(a) * r;
     const y = Math.sin(a) * r;
     if (i === 0) shape.moveTo(x, y); else shape.lineTo(x, y);
@@ -98,68 +118,118 @@ function makeFlutedNarutoGeo() {
   const pos = geo.attributes.position;
   const uv = geo.attributes.uv;
   for (let i = 0; i < pos.count; i++) {
-    uv.setXY(i, pos.getX(i) / 0.96 + 0.5, pos.getZ(i) / 0.96 + 0.5);
+    uv.setXY(i, pos.getX(i) / 0.92 + 0.5, pos.getZ(i) / 0.92 + 0.5);
   }
   uv.needsUpdate = true;
   geo.computeVertexNormals();
   return geo;
 }
 
-// Builds a sculpted wavy folded A5 Wagyu Beef Ribbon (NOT a cylinder!)
+// Double-Folded Wavy A5 Marbled Wagyu Beef Ribbon
 function makeWagyuRibbonGeo() {
   const pts = [
-    new THREE.Vector3(-0.42, 0.04, 0.16),
-    new THREE.Vector3(-0.20, 0.24, -0.12),
-    new THREE.Vector3(0.02, 0.08, 0.14),
-    new THREE.Vector3(0.24, 0.26, -0.10),
-    new THREE.Vector3(0.44, 0.06, 0.14),
+    new THREE.Vector3(-0.40, 0.05, 0.15),
+    new THREE.Vector3(-0.18, 0.24, -0.11),
+    new THREE.Vector3(0.02, 0.09, 0.14),
+    new THREE.Vector3(0.22, 0.25, -0.10),
+    new THREE.Vector3(0.42, 0.07, 0.13),
   ];
   const curve = new THREE.CatmullRomCurve3(pts);
-  const geo = new THREE.TubeGeometry(curve, 24, 0.16, 10, false);
-  geo.scale(1.0, 0.58, 1.55);
+  const geo = new THREE.TubeGeometry(curve, 26, 0.155, 10, false);
+  geo.scale(1.0, 0.56, 1.50);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+// Rounded Beveled Toasted Cheese Mochi Pillow
+function makeMochiPillowGeo() {
+  const s = new THREE.Shape();
+  const w = 0.30;
+  const h = 0.22;
+  const r = 0.08;
+  s.moveTo(-w + r, -h);
+  s.lineTo(w - r, -h);
+  s.quadraticCurveTo(w, -h, w, -h + r);
+  s.lineTo(w, h - r);
+  s.quadraticCurveTo(w, h, w - r, h);
+  s.lineTo(-w + r, h);
+  s.quadraticCurveTo(-w, h, -w, h - r);
+  s.lineTo(-w, -h + r);
+  s.quadraticCurveTo(-w, -h, -w + r, -h);
+  const geo = new THREE.ExtrudeGeometry(s, {
+    depth: 0.18,
+    bevelEnabled: true,
+    bevelSegments: 3,
+    bevelSize: 0.05,
+    bevelThickness: 0.05,
+  });
+  geo.rotateX(-Math.PI * 0.5);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+// Authentic Half-Moon Crescent Potsticker Gyoza Body
+function makeGyozaCrescentGeo() {
+  const curve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-0.42, 0.12, 0.12),
+    new THREE.Vector3(-0.18, 0.20, -0.06),
+    new THREE.Vector3(0.0, 0.22, -0.10),
+    new THREE.Vector3(0.18, 0.20, -0.06),
+    new THREE.Vector3(0.42, 0.12, 0.12),
+  ]);
+  const geo = new THREE.TubeGeometry(curve, 20, 0.19, 12, false);
+  geo.scale(1.0, 0.88, 1.15);
   geo.computeVertexNormals();
   return geo;
 }
 
 export function createHotpotModels(tex) {
+  const donburiBowlGeo = makeDonburiBowlGeo();
   const flutedNarutoGeo = makeFlutedNarutoGeo();
   const wagyuRibbonGeo = makeWagyuRibbonGeo();
+  const mochiPillowGeo = makeMochiPillowGeo();
+  const gyozaCrescentGeo = makeGyozaCrescentGeo();
 
   const mEye = new THREE.MeshPhysicalMaterial({ color: 0x18131d, roughness: 0.05, clearcoat: 1.0 });
   const mWhite = new THREE.MeshPhysicalMaterial({ color: 0xf8f3ea, roughness: 0.28, clearcoat: 0.35 });
   const mChefHat = new THREE.MeshStandardMaterial({ color: 0xede5d7, roughness: 0.68, metalness: 0.0 });
-  const mBlush = new THREE.MeshStandardMaterial({ color: 0xff859b, roughness: 0.72 });
+  const mPinkInner = new THREE.MeshStandardMaterial({ color: 0xf59eb0, roughness: 0.65 });
+  const mBlush = new THREE.MeshStandardMaterial({ color: 0xff7b95, roughness: 0.72 });
+  const mMouth = new THREE.MeshStandardMaterial({ color: 0xd64550, roughness: 0.4 });
   const mGold = new THREE.MeshStandardMaterial({ color: 0xffd24d, metalness: 0.78, roughness: 0.18 });
   const mGoldGlow = new THREE.MeshStandardMaterial({
     color: 0xffe46b,
     emissive: 0xff9d00,
-    emissiveIntensity: 0.92,
+    emissiveIntensity: 0.95,
     metalness: 0.62,
     roughness: 0.16,
   });
   const mPorcelain = new THREE.MeshPhysicalMaterial({ color: 0xf4ece0, map: tex.porcelain, roughness: 0.24, clearcoat: 0.55 });
   const mPorcelainInside = new THREE.MeshPhysicalMaterial({ color: 0xf5ede2, map: tex.bowlInside, roughness: 0.22, clearcoat: 0.58 });
+  const mBowlGoldLip = new THREE.MeshStandardMaterial({ color: 0xe6b84c, metalness: 0.75, roughness: 0.22 });
 
   // Gourmet Sculpted Food Materials
   const mWagyuRaw = new THREE.MeshPhysicalMaterial({ map: tex.wagyu, roughness: 0.26, clearcoat: 0.68 });
-  const mShrimp = new THREE.MeshPhysicalMaterial({ map: tex.shrimp, roughness: 0.15, clearcoat: 0.96 });
-  const mDumpling = new THREE.MeshPhysicalMaterial({ map: tex.dumpling, roughness: 0.30, clearcoat: 0.52 });
+  const mShrimp = new THREE.MeshPhysicalMaterial({ map: tex.shrimp, roughness: 0.14, clearcoat: 0.96 });
+  const mDumpling = new THREE.MeshPhysicalMaterial({ map: tex.dumpling, roughness: 0.28, clearcoat: 0.48 });
+  const mSearedCrust = new THREE.MeshStandardMaterial({ color: 0xb55d1c, roughness: 0.55 });
   const mNarutoTop = new THREE.MeshPhysicalMaterial({ map: tex.naruto, roughness: 0.22, clearcoat: 0.72 });
   const mNori = new THREE.MeshStandardMaterial({ color: 0x173626, roughness: 0.65 });
-  const mMeatball = new THREE.MeshPhysicalMaterial({ map: tex.meatball, roughness: 0.20, clearcoat: 0.92 });
-  const mSkewer = new THREE.MeshStandardMaterial({ color: 0xe3bd7e, roughness: 0.55 });
+  const mScallion = new THREE.MeshStandardMaterial({ color: 0x3da84c, roughness: 0.36 });
+  const mMeatball = new THREE.MeshPhysicalMaterial({ map: tex.meatball, roughness: 0.18, clearcoat: 0.94 });
+  const mSkewer = new THREE.MeshStandardMaterial({ color: 0xe3bd7e, roughness: 0.52 });
   const mCheeseCrust = new THREE.MeshPhysicalMaterial({ color: 0xf0b254, roughness: 0.34, clearcoat: 0.45 });
   const mMeltedCheese = new THREE.MeshPhysicalMaterial({
     color: 0xffdc47,
     emissive: 0x996500,
-    emissiveIntensity: 0.22,
+    emissiveIntensity: 0.24,
     roughness: 0.14,
     clearcoat: 1.0,
   });
   const mLobster = new THREE.MeshPhysicalMaterial({
     color: 0xff4620,
     emissive: 0xa82a00,
-    emissiveIntensity: 0.34,
+    emissiveIntensity: 0.38,
     roughness: 0.12,
     metalness: 0.22,
     clearcoat: 1.0,
@@ -168,11 +238,13 @@ export function createHotpotModels(tex) {
   const mPepper = new THREE.MeshPhysicalMaterial({
     color: 0xff1a2b,
     emissive: 0xa8000c,
-    emissiveIntensity: 0.44,
+    emissiveIntensity: 0.48,
     roughness: 0.12,
     clearcoat: 1.0,
   });
   const mGreenStem = new THREE.MeshStandardMaterial({ color: 0x2a943e, roughness: 0.38 });
+  const mSpicySteam = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.45, 0.52, 0.22) });
+  const mDizzyStar = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.35, 0.45) });
 
   function plushMat(col) {
     return new THREE.MeshPhysicalMaterial({
@@ -185,11 +257,28 @@ export function createHotpotModels(tex) {
     });
   }
 
-  // ==================== 1. MUSEUM-GRADE SCULPTED 3D GOURMET FOODS ====================
+  function makeSingleBowlMesh() {
+    const bg = new THREE.Group();
+    const shell = new THREE.Mesh(donburiBowlGeo, mPorcelain);
+    shell.castShadow = true;
+    shell.receiveShadow = true;
+    bg.add(shell);
+    const inner = new THREE.Mesh(new THREE.CircleGeometry(0.45, 22), mPorcelainInside);
+    inner.rotation.x = -Math.PI * 0.5;
+    inner.position.y = 0.27;
+    bg.add(inner);
+    const lip = new THREE.Mesh(new THREE.TorusGeometry(0.53, 0.022, 8, 26), mBowlGoldLip);
+    lip.rotation.x = Math.PI * 0.5;
+    lip.position.y = 0.345;
+    bg.add(lip);
+    return bg;
+  }
+
+  // ==================== 1. TOY-CRAFT SCULPTED 3D GOURMET FOODS ====================
   function buildFood(kind) {
     const g = new THREE.Group();
     let mainMat = null;
-    let radius = 0.50;
+    let radius = 0.48;
     let pts = 60;
     let label = 'YUM!';
     let isTrap = false;
@@ -198,88 +287,119 @@ export function createHotpotModels(tex) {
     let isJackpot = false;
 
     if (kind === 'wagyu') {
-      // Sculpted Multi-Fold Wavy A5 Marbled Wagyu Beef Ribbon + Melting Golden Butter Pat!
+      // Double-Folded A5 Marbled Wagyu Beef Ribbon + Melting Golden Butter Pat + Scallion Rings!
       mainMat = mWagyuRaw.clone();
       const ribbon = new THREE.Mesh(wagyuRibbonGeo, mainMat);
       ribbon.position.y = 0.06;
       ribbon.castShadow = true;
       g.add(ribbon);
-      const butter = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.09, 0.22), mButter);
+      const butter = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.085, 0.21), mButter);
       butter.position.set(0.02, 0.26, 0.02);
       butter.rotation.y = 0.45;
       g.add(butter);
-      radius = 0.54;
+      for (const [sx, sz] of [[-0.14, 0.14], [0.16, -0.08]]) {
+        const sc = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.022, 6, 12), mScallion);
+        sc.rotation.x = Math.PI * 0.5;
+        sc.position.set(sx, 0.26, sz);
+        g.add(sc);
+      }
+      radius = 0.50;
       pts = 95;
       label = 'A5 WAGYU!';
     } else if (kind === 'shrimp') {
-      // 5-Segment Sculpted Ridged Tiger Prawn + Fanned Tail + Glossy Eyes + Sweeping Whiskers!
-      const segs = [
-        [-0.36, 0.12, 0.14, 0.21],
-        [-0.20, 0.20, -0.14, 0.20],
-        [0.04, 0.22, -0.22, 0.18],
-        [0.24, 0.18, -0.08, 0.15],
-        [0.36, 0.12, 0.12, 0.12],
-      ];
-      segs.forEach(([sx, sy, sz, sr]) => {
-        const s = new THREE.Mesh(new THREE.SphereGeometry(sr, 14, 10), mShrimp);
-        s.scale.set(1.15, 0.88, 1.05);
-        s.position.set(sx, sy, sz);
-        s.castShadow = true;
-        g.add(s);
-      });
-      // Crimson Fanned Prawn Tail
-      for (const a of [-0.36, 0.36]) {
-        const fin = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.32, 6), mLobster);
-        fin.position.set(0.45, 0.10, 0.26 + a * 0.22);
-        fin.rotation.set(Math.PI * 0.5, 0, -0.55 + a);
+      // Smooth Curled TubeGeometry King Tiger Prawn + Shell Ribs + 3-Blade Crimson Tail + Whiskers!
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-0.36, 0.14, 0.18),
+        new THREE.Vector3(-0.18, 0.22, -0.14),
+        new THREE.Vector3(0.10, 0.22, -0.20),
+        new THREE.Vector3(0.32, 0.16, -0.02),
+        new THREE.Vector3(0.38, 0.11, 0.18),
+      ]);
+      const body = new THREE.Mesh(new THREE.TubeGeometry(curve, 22, 0.175, 12, false), mShrimp);
+      body.scale.set(1.0, 0.90, 1.0);
+      body.castShadow = true;
+      g.add(body);
+      const headCap = new THREE.Mesh(new THREE.SphereGeometry(0.19, 14, 10), mShrimp);
+      headCap.position.set(-0.36, 0.14, 0.18);
+      g.add(headCap);
+      for (let i = 1; i <= 4; i++) {
+        const pt = curve.getPoint(i * 0.18);
+        const band = new THREE.Mesh(new THREE.TorusGeometry(0.172, 0.022, 6, 14), mLobster);
+        band.position.copy(pt);
+        band.rotation.y = (i - 2.5) * 0.65;
+        g.add(band);
+      }
+      // 3-Blade Fanned Crimson Prawn Tail
+      for (const a of [-0.45, 0, 0.45]) {
+        const fin = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.30, 6), mLobster);
+        fin.position.set(0.45, 0.10, 0.28 + a * 0.20);
+        fin.rotation.set(Math.PI * 0.5, 0, -0.45 + a);
         g.add(fin);
       }
-      // Glossy Prawn Eyes
-      for (const ez of [0.06, 0.22]) {
-        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), mEye);
-        eye.position.set(-0.46, 0.18, ez);
+      // Glossy Prawn Eyes + Sweeping Whiskers
+      for (const ez of [0.10, 0.26]) {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.044, 8, 6), mEye);
+        eye.position.set(-0.49, 0.18, ez);
         g.add(eye);
+        const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.005, 0.34, 6), mGold);
+        wh.position.set(-0.56, 0.16, ez + (ez > 0.18 ? 0.08 : -0.08));
+        wh.rotation.set(0, 0, 1.25);
+        g.add(wh);
       }
-      radius = 0.52;
+      radius = 0.49;
       pts = 105;
       label = 'TIGER PRAWN!';
     } else if (kind === 'dumpling') {
-      // Golden-Seared Crispy Potsticker Dumpling with 7 Hand-Pinched Sculpted Pleats!
-      const body = new THREE.Mesh(new THREE.SphereGeometry(0.40, 20, 14), mDumpling);
-      body.scale.set(1.34, 0.72, 0.84);
-      body.position.y = 0.10;
+      // Authentic Half-Moon Crescent Crispy-Bottom Potsticker Gyoza with 7 Pinched Spine Pleats!
+      const body = new THREE.Mesh(gyozaCrescentGeo, mDumpling);
       body.castShadow = true;
       g.add(body);
+      const sear = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.06, 16), mSearedCrust);
+      sear.scale.set(1.22, 1.0, 0.68);
+      sear.position.set(0, 0.05, 0.04);
+      g.add(sear);
       for (let i = -3; i <= 3; i++) {
-        const pleat = new THREE.Mesh(new THREE.SphereGeometry(0.115, 10, 8), mDumpling);
-        pleat.position.set(i * 0.125, 0.32 - Math.abs(i) * 0.025, 0);
-        pleat.scale.set(0.75, 1.15, 0.45);
+        const u = i / 3;
+        const pleat = new THREE.Mesh(new THREE.SphereGeometry(0.105, 10, 8), mDumpling);
+        pleat.position.set(u * 0.36, 0.33 - Math.abs(u) * 0.08, -0.09 + u * u * 0.18);
+        pleat.scale.set(0.75, 1.15, 0.44);
         g.add(pleat);
       }
-      radius = 0.50;
+      radius = 0.47;
       pts = 75;
       label = 'GYOZA!';
     } else if (kind === 'naruto') {
-      // 8-Petal Fluted Flower-Cut Narutomaki + Dark-Emerald Nori Seaweed Belt!
+      // 8-Petal Fluted Flower-Cut Narutomaki + Dark-Emerald Nori Belt + Golden Yuzu Garnish!
       const disc = new THREE.Mesh(flutedNarutoGeo, mNarutoTop);
       disc.position.y = 0.02;
       disc.castShadow = true;
       g.add(disc);
-      const nori = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.24, 0.86), mNori);
+      const nori = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.24, 0.84), mNori);
       nori.position.y = 0.12;
       g.add(nori);
-      radius = 0.48;
+      const yuzuBit = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.04, 0.18), mButter);
+      yuzuBit.position.set(0, 0.25, 0);
+      yuzuBit.rotation.y = 0.5;
+      g.add(yuzuBit);
+      radius = 0.46;
       pts = 65;
       label = 'NARUTO!';
     } else if (kind === 'meatball') {
-      // Glazed Sesame Teriyaki Twin-Meatball Bamboo Skewer (Zero plain sphere!)
-      const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 1.12, 8), mSkewer);
+      // Yakitori Flat-Paddle Bamboo Skewer + Twin Sesame Teriyaki Meatballs + Green Negi Scallion Center!
+      const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.024, 1.14, 8), mSkewer);
       stick.rotation.z = Math.PI * 0.5;
-      stick.position.y = 0.20;
+      stick.position.y = 0.21;
       g.add(stick);
-      for (const sx of [-0.22, 0.22]) {
-        const b = new THREE.Mesh(new THREE.SphereGeometry(0.26, 16, 12), mMeatball);
-        b.position.set(sx, 0.20, 0);
+      const paddle = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.035, 0.13), mSkewer);
+      paddle.position.set(-0.56, 0.21, 0);
+      g.add(paddle);
+      const negi = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.16, 12), mScallion);
+      negi.rotation.z = Math.PI * 0.5;
+      negi.position.set(0.04, 0.21, 0);
+      g.add(negi);
+      for (const sx of [-0.22, 0.30]) {
+        const b = new THREE.Mesh(new THREE.SphereGeometry(0.23, 16, 12), mMeatball);
+        b.position.set(sx, 0.21, 0);
         b.castShadow = true;
         g.add(b);
       }
@@ -288,89 +408,118 @@ export function createHotpotModels(tex) {
       label = 'BOUNCY SKEWER!';
       isBouncy = true;
     } else if (kind === 'cheese') {
-      // NEW! Golden-Toasted Stretchy Cheese Rice Cake (Mochi) oozing melted golden cheddar!
-      const pillow = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.28, 0.52), mCheeseCrust);
-      pillow.position.y = 0.15;
+      // Rounded Beveled Toasted Cheese Mochi Pillow + Nori Wrap + Bubbling Golden Cheddar Crown!
+      const pillow = new THREE.Mesh(mochiPillowGeo, mCheeseCrust);
+      pillow.position.y = 0.04;
       pillow.castShadow = true;
       g.add(pillow);
-      const ooze = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 12), mMeltedCheese);
-      ooze.scale.set(1.25, 0.62, 1.05);
+      const ooze = new THREE.Mesh(new THREE.SphereGeometry(0.26, 16, 12), mMeltedCheese);
+      ooze.scale.set(1.25, 0.58, 1.05);
       ooze.position.set(0.08, 0.28, 0.06);
       g.add(ooze);
-      const nori = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.31, 0.55), mNori);
-      nori.position.set(-0.08, 0.15, 0);
+      const drip = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), mMeltedCheese);
+      drip.scale.set(0.85, 1.35, 0.85);
+      drip.position.set(0.28, 0.17, 0.12);
+      g.add(drip);
+      const nori = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.30, 0.56), mNori);
+      nori.position.set(-0.08, 0.16, 0);
       g.add(nori);
-      radius = 0.50;
+      radius = 0.48;
       pts = 115;
       label = 'CHEESE PULL!!';
       isCheese = true;
     } else if (kind === 'lobster') {
-      // ROYAL GOLDEN KING LOBSTER TAIL & TWIN SCULPTED PINCER CLAWS!
+      // ROYAL GOLDEN KING LOBSTER TAIL + TWIN V-SHAPED SCISSOR CLAWS + ANTENNAE + MINI CROWN!
       const curve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(-0.50, 0.14, 0.20),
-        new THREE.Vector3(-0.18, 0.32, -0.26),
-        new THREE.Vector3(0.26, 0.30, -0.22),
-        new THREE.Vector3(0.52, 0.14, 0.20),
+        new THREE.Vector3(-0.46, 0.14, 0.18),
+        new THREE.Vector3(-0.16, 0.30, -0.24),
+        new THREE.Vector3(0.22, 0.28, -0.20),
+        new THREE.Vector3(0.46, 0.14, 0.18),
       ]);
-      const body = new THREE.Mesh(new THREE.TubeGeometry(curve, 20, 0.26, 14, false), mLobster);
+      const body = new THREE.Mesh(new THREE.TubeGeometry(curve, 22, 0.24, 14, false), mLobster);
       body.castShadow = true;
       g.add(body);
       for (let i = 0; i < 4; i++) {
-        const pt = curve.getPoint(0.2 + i * 0.2);
-        const rib = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.048, 8, 16), mGoldGlow);
+        const pt = curve.getPoint(0.18 + i * 0.21);
+        const rib = new THREE.Mesh(new THREE.TorusGeometry(0.245, 0.044, 8, 16), mGoldGlow);
         rib.position.copy(pt);
         rib.rotation.y = (i - 1.5) * 0.55;
         g.add(rib);
       }
-      // Twin Sculpted King Claws!
-      for (const sx of [-0.48, 0.48]) {
-        const claw = new THREE.Mesh(new THREE.SphereGeometry(0.20, 12, 10), mLobster);
-        claw.scale.set(1.4, 0.72, 0.85);
-        claw.position.set(sx, 0.22, 0.34);
-        claw.rotation.y = sx > 0 ? -0.6 : 0.6;
-        g.add(claw);
+      // Twin Open V-Shaped Scissor Pincer Claws!
+      for (const sx of [-1, 1]) {
+        const clawG = new THREE.Group();
+        const outerP = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 10), mLobster);
+        outerP.scale.set(1.35, 0.65, 0.72);
+        clawG.add(outerP);
+        const thumb = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.24, 8), mLobster);
+        thumb.position.set(-sx * 0.10, 0, 0.14);
+        thumb.rotation.set(Math.PI * 0.5, 0, sx * 0.45);
+        clawG.add(thumb);
+        clawG.position.set(sx * 0.44, 0.20, 0.32);
+        clawG.rotation.y = sx > 0 ? -0.55 : 0.55;
+        g.add(clawG);
       }
-      const butter = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.12, 0.26), mButter);
-      butter.position.set(0, 0.48, -0.18);
+      // Sweeping Golden Lobster Antennae
+      for (const sx of [-1, 1]) {
+        const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.006, 0.55, 6), mGoldGlow);
+        ant.position.set(sx * 0.26, 0.30, 0.44);
+        ant.rotation.set(1.1, 0, -sx * 0.52);
+        g.add(ant);
+      }
+      // Royal Mini Golden Crown + Herb Butter Pat!
+      const miniCrown = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.12, 0.13, 10), mGoldGlow);
+      miniCrown.position.set(0, 0.52, -0.18);
+      g.add(miniCrown);
+      const butter = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.10, 0.22), mButter);
+      butter.position.set(0, 0.44, -0.18);
       butter.rotation.y = 0.4;
       g.add(butter);
 
       const halo = new THREE.Mesh(
-        new THREE.PlaneGeometry(2.1, 2.1),
-        new THREE.MeshBasicMaterial({ map: tex.goldHalo, transparent: true, opacity: 0.96, blending: THREE.AdditiveBlending, depthWrite: false })
+        new THREE.PlaneGeometry(1.95, 1.95),
+        new THREE.MeshBasicMaterial({ map: tex.goldHalo, transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending, depthWrite: false })
       );
       halo.rotation.x = -Math.PI * 0.5;
       halo.position.y = -0.02;
       g.add(halo);
-      radius = 0.66;
+      radius = 0.60;
       pts = 300;
       label = 'KING LOBSTER!!';
       isJackpot = true;
     } else {
-      // FIERY DEVIL GHOST PEPPER (Swipe to Flick-Sabotage a Rival!)
+      // FIERY DEVIL GHOST PEPPER (Angry Brows + Tiny Devil Horns + 5-Point Green Star Calyx!)
       const curve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(-0.38, 0.14, 0),
-        new THREE.Vector3(0.0, 0.08, 0.10),
-        new THREE.Vector3(0.36, 0.26, -0.06),
+        new THREE.Vector3(-0.36, 0.14, 0),
+        new THREE.Vector3(0.0, 0.08, 0.09),
+        new THREE.Vector3(0.34, 0.24, -0.05),
       ]);
-      const pod = new THREE.Mesh(new THREE.TubeGeometry(curve, 14, 0.165, 10, false), mPepper);
+      const pod = new THREE.Mesh(new THREE.TubeGeometry(curve, 16, 0.155, 10, false), mPepper);
       pod.castShadow = true;
       g.add(pod);
-      const tip = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), mPepper);
-      tip.position.set(-0.38, 0.14, 0);
+      const tip = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), mPepper);
+      tip.position.set(-0.36, 0.14, 0);
       g.add(tip);
-      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.065, 0.24, 8), mGreenStem);
-      stem.position.set(0.42, 0.38, -0.06);
+      const calyx = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.17, 0.08, 6), mGreenStem);
+      calyx.position.set(0.35, 0.26, -0.05);
+      calyx.rotation.z = -0.52;
+      g.add(calyx);
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.055, 0.22, 8), mGreenStem);
+      stem.position.set(0.42, 0.38, -0.05);
       stem.rotation.z = -0.45;
       g.add(stem);
-      // Angry little cartoon eyebrows on the devil pepper!
-      for (const sx of [-0.09, 0.09]) {
-        const brow = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.035, 0.04), mButter);
-        brow.position.set(sx, 0.26, 0.18);
-        brow.rotation.z = sx > 0 ? 0.38 : -0.38;
+      // Angry little cartoon eyebrows & tiny mischievous devil horns!
+      for (const sx of [-1, 1]) {
+        const brow = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.036, 0.04), mButter);
+        brow.position.set(sx * 0.09, 0.25, 0.17);
+        brow.rotation.z = sx * 0.40;
         g.add(brow);
+        const horn = new THREE.Mesh(new THREE.ConeGeometry(0.042, 0.13, 6), mGold);
+        horn.position.set(sx * 0.11, 0.33, 0.05);
+        horn.rotation.z = -sx * 0.35;
+        g.add(horn);
       }
-      radius = 0.46;
+      radius = 0.44;
       pts = -40;
       label = 'TOO SPICY!!';
       isTrap = true;
@@ -405,12 +554,13 @@ export function createHotpotModels(tex) {
     };
   }
 
-  // ==================== 2. EXPRESSIVE PIXAR-CHIBI DINERS + GOLD-INLAID CHOPSTICKS ====================
+  // ==================== 2. EXPRESSIVE PIXAR-TOY DINERS + HAPPI JACKETS + DIZZY STARS + CHOPSTICKS ====================
   function buildDiner(spec) {
     const root = new THREE.Group();
     const mBody = plushMat(spec.bodyCol);
     const mEar = plushMat(spec.earCol);
-    const mAcc = new THREE.MeshPhysicalMaterial({ color: spec.accentCol, roughness: 0.28, clearcoat: 0.55 });
+    const mAcc = new THREE.MeshPhysicalMaterial({ color: spec.accentCol, roughness: 0.32, clearcoat: 0.45 });
+    const mObi = new THREE.MeshStandardMaterial({ color: 0x241418, roughness: 0.58 });
 
     const sh = new THREE.Mesh(
       new THREE.PlaneGeometry(1.85, 1.85),
@@ -423,14 +573,44 @@ export function createHotpotModels(tex) {
     const rig = new THREE.Group();
     root.add(rig);
 
-    const torso = new THREE.Mesh(new THREE.SphereGeometry(0.58, 20, 16), mAcc);
-    torso.scale.set(1.16, 0.74, 0.88);
-    torso.position.y = 0.36;
+    // Sculpted Happi Festival Jacket Torso + Waist Obi Belt + Crisp V-Collar Lapels!
+    const torso = new THREE.Mesh(new THREE.SphereGeometry(0.56, 22, 16), mAcc);
+    torso.scale.set(1.16, 0.76, 0.88);
+    torso.position.y = 0.38;
     torso.castShadow = true;
     rig.add(torso);
 
+    const obi = new THREE.Mesh(new THREE.TorusGeometry(0.53, 0.075, 8, 24), mObi);
+    obi.rotation.x = Math.PI * 0.5;
+    obi.scale.set(1.12, 0.86, 1.0);
+    obi.position.y = 0.28;
+    rig.add(obi);
+
+    const obiBuckle = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.14, 0.08), mGold);
+    obiBuckle.position.set(0, 0.28, 0.48);
+    rig.add(obiBuckle);
+
+    for (const sx of [-1, 1]) {
+      const lapel = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.34, 0.08), mWhite);
+      lapel.position.set(sx * 0.14, 0.52, 0.43);
+      lapel.rotation.z = sx * 0.38;
+      rig.add(lapel);
+    }
+
+    // Fluffy Striped Tail peeking behind MISO Red Panda!
+    if (spec.species === 'redpanda') {
+      const tail = new THREE.Mesh(new THREE.CapsuleGeometry(0.16, 0.44, 8, 12), mBody);
+      tail.position.set(0, 0.32, -0.58);
+      tail.rotation.x = -0.95;
+      rig.add(tail);
+      const tStripe = new THREE.Mesh(new THREE.TorusGeometry(0.155, 0.045, 6, 12), mEar);
+      tStripe.position.set(0, 0.38, -0.68);
+      tStripe.rotation.x = 0.55;
+      rig.add(tStripe);
+    }
+
     const head = new THREE.Group();
-    head.position.set(0, 0.98, 0.04);
+    head.position.set(0, 1.00, 0.04);
     rig.add(head);
 
     const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.54, 24, 18), mBody);
@@ -438,6 +618,7 @@ export function createHotpotModels(tex) {
     headMesh.castShadow = true;
     head.add(headMesh);
 
+    // Expressive Multi-Glint Pixar Eyes + Cheek Blush + Species Details
     for (const sx of [-1, 1]) {
       if (spec.species === 'panda') {
         const patch = new THREE.Mesh(new THREE.SphereGeometry(0.16, 14, 10), mEar);
@@ -445,13 +626,38 @@ export function createHotpotModels(tex) {
         patch.position.set(sx * 0.19, 0.05, 0.44);
         patch.rotation.z = -sx * 0.24;
         head.add(patch);
+      } else if (spec.species === 'shiba') {
+        // Adorable creamy Shiba Inu eyebrow dots ("maro")!
+        const maro = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), mWhite);
+        maro.scale.set(1.2, 0.85, 0.5);
+        maro.position.set(sx * 0.18, 0.19, 0.47);
+        head.add(maro);
+      } else if (spec.species === 'redpanda') {
+        // White fluffy cheek fur tufts on MISO!
+        const tuft = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 8), mWhite);
+        tuft.scale.set(1.25, 0.78, 0.55);
+        tuft.position.set(sx * 0.34, -0.06, 0.36);
+        head.add(tuft);
+      } else if (spec.species === 'cat') {
+        // Delicate 3D cat whisker sprigs on YUZU!
+        for (const dy of [-0.04, 0.03]) {
+          const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.24, 5), mEye);
+          wh.position.set(sx * 0.45, -0.06 + dy, 0.36);
+          wh.rotation.z = Math.PI * 0.5 + sx * dy * 2.5;
+          head.add(wh);
+        }
       }
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.088, 14, 10), mEye);
+
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.090, 14, 10), mEye);
       eye.position.set(sx * 0.19, 0.06, 0.49);
       head.add(eye);
-      const glint = new THREE.Mesh(new THREE.SphereGeometry(0.034, 8, 6), mWhite);
-      glint.position.set(sx * 0.19 + 0.025, 0.092, 0.55);
-      head.add(glint);
+      // Primary + secondary sparkle glint in each eye!
+      const glint1 = new THREE.Mesh(new THREE.SphereGeometry(0.034, 8, 6), mWhite);
+      glint1.position.set(sx * 0.19 + 0.026, 0.095, 0.552);
+      head.add(glint1);
+      const glint2 = new THREE.Mesh(new THREE.SphereGeometry(0.017, 6, 5), mWhite);
+      glint2.position.set(sx * 0.19 - 0.024, 0.036, 0.554);
+      head.add(glint2);
 
       const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.095, 10, 8), mBlush);
       cheek.scale.set(1.25, 0.72, 0.42);
@@ -465,38 +671,41 @@ export function createHotpotModels(tex) {
         ear.position.set(sx * 0.39, 0.38, -0.02);
         head.add(ear);
       }
-      // Iconic Sculpted Pleated Chef Toque Hat + Gold Brim Piping + Crimson Hachimaki Band & Ribbon Tails!
+      // Sculpted 8-Pleat Matte Cotton Chef Toque Hat + Crimson Brim Piping + Hachimaki Ribbon Tails!
       const band = new THREE.Mesh(new THREE.TorusGeometry(0.51, 0.075, 10, 26), mAcc);
       band.rotation.x = Math.PI * 0.5;
       band.position.y = 0.22;
       head.add(band);
+      const toqueGroup = new THREE.Group();
+      toqueGroup.rotation.x = -0.05;
       const toqueBase = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.29, 0.26, 20), mChefHat);
       toqueBase.position.y = 0.53;
       toqueBase.castShadow = true;
-      head.add(toqueBase);
+      toqueGroup.add(toqueBase);
       const toquePiping = new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.032, 8, 22), mAcc);
       toquePiping.rotation.x = Math.PI * 0.5;
       toquePiping.position.y = 0.42;
-      head.add(toquePiping);
+      toqueGroup.add(toquePiping);
       const toqueCore = new THREE.Mesh(new THREE.SphereGeometry(0.28, 14, 10), mChefHat);
       toqueCore.position.y = 0.72;
-      head.add(toqueCore);
+      toqueGroup.add(toqueCore);
       for (let p = 0; p < 8; p++) {
         const a = (p / 8) * Math.PI * 2;
         const puff = new THREE.Mesh(new THREE.SphereGeometry(0.165, 12, 10), mChefHat);
         puff.scale.set(1.0, 0.92, 1.0);
         puff.position.set(Math.cos(a) * 0.24, 0.72 + (p % 2) * 0.03, Math.sin(a) * 0.24);
         puff.castShadow = true;
-        head.add(puff);
+        toqueGroup.add(puff);
       }
+      head.add(toqueGroup);
 
-      const knot = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), mChefHat);
+      const knot = new THREE.Mesh(new THREE.SphereGeometry(0.115, 10, 8), mChefHat);
       knot.position.set(0, 0.22, -0.53);
       head.add(knot);
       for (const sx of [-1, 1]) {
-        const tail = new THREE.Mesh(new THREE.CapsuleGeometry(0.058, 0.28, 6, 10), mAcc);
-        tail.position.set(sx * 0.14, 0.09, -0.60);
-        tail.rotation.set(0.34, 0, sx * 0.42);
+        const tail = new THREE.Mesh(new THREE.CapsuleGeometry(0.054, 0.24, 6, 10), mAcc);
+        tail.position.set(sx * 0.14, 0.14, -0.62);
+        tail.rotation.set(0.58, 0, sx * 0.42);
         head.add(tail);
       }
     } else {
@@ -505,11 +714,18 @@ export function createHotpotModels(tex) {
         ear.position.set(sx * 0.35, 0.44, 0);
         ear.rotation.z = -sx * 0.32;
         head.add(ear);
+        const innerEar = new THREE.Mesh(new THREE.ConeGeometry(0.10, 0.24, 10), mPinkInner);
+        innerEar.position.set(sx * 0.35, 0.42, 0.08);
+        innerEar.rotation.z = -sx * 0.32;
+        head.add(innerEar);
       }
-      const band = new THREE.Mesh(new THREE.TorusGeometry(0.50, 0.065, 10, 24), mAcc);
+      const band = new THREE.Mesh(new THREE.TorusGeometry(0.50, 0.068, 10, 24), mAcc);
       band.rotation.x = Math.PI * 0.5;
       band.position.y = 0.22;
       head.add(band);
+      const bandGem = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), mGold);
+      bandGem.position.set(0, 0.23, 0.51);
+      head.add(bandGem);
     }
 
     const snout = new THREE.Mesh(new THREE.SphereGeometry(0.155, 12, 10), mWhite);
@@ -520,27 +736,50 @@ export function createHotpotModels(tex) {
     nose.position.set(0, -0.03, 0.57);
     head.add(nose);
 
-    // Animated Chubby Waving Paws
+    // Expressive Happy Open-Chomp Mouth (pops open when eating a tasty morsel!)
+    const happyMouth = new THREE.Mesh(new THREE.SphereGeometry(0.078, 10, 8), mMouth);
+    happyMouth.scale.set(1.15, 0.95, 0.5);
+    happyMouth.position.set(0, -0.15, 0.52);
+    happyMouth.visible = false;
+    head.add(happyMouth);
+
+    // Articulated Chubby Waving Paws (pawR smoothly reaches toward chopsticks!)
     const pawL = new THREE.Mesh(new THREE.CapsuleGeometry(0.135, 0.24, 8, 12), spec.species === 'panda' ? mEar : mBody);
-    pawL.position.set(-0.58, 0.54, 0.18);
+    pawL.position.set(-0.58, 0.56, 0.18);
     pawL.rotation.z = -0.55;
     pawL.castShadow = true;
     rig.add(pawL);
     const pawR = new THREE.Mesh(new THREE.CapsuleGeometry(0.135, 0.24, 8, 12), spec.species === 'panda' ? mEar : mBody);
-    pawR.position.set(0.58, 0.54, 0.18);
+    pawR.position.set(0.58, 0.58, 0.20);
     pawR.rotation.z = 0.55;
     pawR.castShadow = true;
     rig.add(pawR);
 
-    // Spicy Red Steam Ears
+    // Fiery Sculpted Spicy Steam-Jets Puffing Out BOTH Ears!
     const spicyGlow = new THREE.Group();
     for (const sx of [-1, 1]) {
-      const puff = new THREE.Mesh(new THREE.SphereGeometry(0.20, 10, 8), mWhite);
-      puff.position.set(sx * 0.70, 0.08, 0);
+      const jet = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.48, 10), mSpicySteam);
+      jet.position.set(sx * 0.72, 0.12, 0);
+      jet.rotation.z = -sx * Math.PI * 0.5;
+      spicyGlow.add(jet);
+      const puff = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), mWhite);
+      puff.position.set(sx * 0.96, 0.14, 0);
       spicyGlow.add(puff);
     }
     spicyGlow.visible = false;
     head.add(spicyGlow);
+
+    // Orbiting Cartoon 3D Dizzy Stars (appears when parried or defeated in Tug-of-War!)
+    const dizzyRing = new THREE.Group();
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2;
+      const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.10, 0), mDizzyStar);
+      star.position.set(Math.cos(a) * 0.54, 0, Math.sin(a) * 0.54);
+      dizzyRing.add(star);
+    }
+    dizzyRing.position.y = spec.species === 'panda' ? 0.98 : 0.68;
+    dizzyRing.visible = false;
+    head.add(dizzyRing);
 
     // Gleaming Golden Victory Crown
     const crown = new THREE.Group();
@@ -552,11 +791,11 @@ export function createHotpotModels(tex) {
       sp.position.set(Math.cos(a) * 0.25, 0.20, Math.sin(a) * 0.25);
       crown.add(sp);
     }
-    crown.position.y = spec.species === 'panda' ? 1.02 : 0.60;
+    crown.position.y = spec.species === 'panda' ? 1.02 : 0.62;
     crown.visible = false;
     head.add(crown);
 
-    // ==================== GOLD-INLAID 3D LACQUER CHOPSTICKS ====================
+    // ==================== PRECISION PROPORTIONED GOLD-INLAID 3D CHOPSTICKS (ZERO FACE/RIM CLIPPING!) ====================
     const chopRoot = new THREE.Group();
     const chopMat = new THREE.MeshPhysicalMaterial({ color: spec.chopCol, roughness: 0.22, clearcoat: 0.80 });
     const chopGoldMat = mGoldGlow;
@@ -565,23 +804,23 @@ export function createHotpotModels(tex) {
     const stickMeshes = [];
     function makeStick(isRight) {
       const pivot = new THREE.Group();
-      const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.032, 1.58, 10), chopMat);
+      const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.054, 0.026, 1.06, 10), chopMat);
       stick.rotation.x = Math.PI * 0.5;
-      stick.position.z = 0.82;
+      stick.position.z = 0.66;
       stick.castShadow = true;
       pivot.add(stick);
       stickMeshes.push(stick);
 
-      const goldRing = new THREE.Mesh(new THREE.CylinderGeometry(0.060, 0.056, 0.14, 10), mGold);
+      const goldRing = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.048, 0.11, 10), mGold);
       goldRing.rotation.x = Math.PI * 0.5;
-      goldRing.position.z = 1.24;
+      goldRing.position.z = 0.98;
       pivot.add(goldRing);
 
-      const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.024, 0.34, 8), tipMat);
+      const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.019, 0.26, 8), tipMat);
       tip.rotation.x = Math.PI * 0.5;
-      tip.position.z = 0.17;
+      tip.position.z = 0.13;
       pivot.add(tip);
-      pivot.position.x = isRight ? 0.075 : -0.075;
+      pivot.position.x = isRight ? 0.064 : -0.064;
       return pivot;
     }
     const stickL = makeStick(false);
@@ -589,14 +828,9 @@ export function createHotpotModels(tex) {
     chopRoot.add(stickL);
     chopRoot.add(stickR);
 
-    // ==================== HEIRLOOM 3D PORCELAIN BOWL STACK ====================
+    // ==================== NESTED LATHEGEOMETRY HEIRLOOM DONBURI BOWL STACK ====================
     const bowlStack = new THREE.Group();
-    const bowlGeo = new THREE.CylinderGeometry(0.56, 0.34, 0.34, 20, 1, false);
-    const baseBowl = new THREE.Mesh(bowlGeo, [mPorcelain, mPorcelainInside, mPorcelain]);
-    baseBowl.position.y = 0.17;
-    baseBowl.castShadow = true;
-    baseBowl.receiveShadow = true;
-    bowlStack.add(baseBowl);
+    bowlStack.add(makeSingleBowlMesh());
 
     return {
       root,
@@ -604,7 +838,9 @@ export function createHotpotModels(tex) {
       head,
       pawL,
       pawR,
+      happyMouth,
       spicyGlow,
+      dizzyRing,
       crown,
       chopRoot,
       stickL,
@@ -613,15 +849,13 @@ export function createHotpotModels(tex) {
       chopMat,
       chopGoldMat,
       bowlStack,
-      bowlGeo,
-      mPorcelain,
-      mPorcelainInside,
+      makeSingleBowlMesh,
     };
   }
 
   return {
     buildFood,
     buildDiner,
-    mats: { mGold, mGoldGlow, mPorcelain, mPorcelainInside, mWhite, mMeltedCheese },
+    mats: { mWhite, mPorcelain, mPorcelainInside, mMeltedCheese, mGold, mGoldGlow },
   };
 }
