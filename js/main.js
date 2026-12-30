@@ -2,6 +2,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { createHotpotEnvMap, createHotpotTextures } from './textures.js';
 import { DINER_ROSTER, createHotpotModels } from './food.js';
 import { createHotpotTable, POT_RADIUS, BROTH_Y } from './table.js';
+import { IzakayaPostFX } from './postfx.js';
 import { HotpotAudio } from './audio.js';
 
 // ==================== DOM REFS ====================
@@ -47,21 +48,22 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.08;
+renderer.toneMapping = THREE.NoToneMapping;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x2b140d);
+scene.background = new THREE.Color(0x220e08);
 scene.environment = createHotpotEnvMap(renderer);
-scene.environmentIntensity = 0.80;
+scene.environmentIntensity = 0.62;
 
-const camera = new THREE.PerspectiveCamera(54, 9 / 16, 0.25, 90);
+const camera = new THREE.PerspectiveCamera(50, 9 / 16, 0.25, 90);
+const postFX = new IzakayaPostFX(renderer, 390, 844);
+const fx = { fever: 0, hit: 0, tug: 0 };
 
-// Warm Cozy Izakaya Lighting: Overhead Golden Pendant Key + Warm Amber Table Lanterns + Soft Cool Rim!
-const hemiLight = new THREE.HemisphereLight(0xfff1d4, 0x5c3626, 1.18);
+// Warm Cozy Izakaya Lighting: Balanced Golden Pendant Key + Soft Cozy Fill + Warm Table Lantern Accents (Zero Blowout!)
+const hemiLight = new THREE.HemisphereLight(0xffeacc, 0x4a291a, 0.78);
 scene.add(hemiLight);
 
-const keyLight = new THREE.DirectionalLight(0xfff0cc, 2.3);
+const keyLight = new THREE.DirectionalLight(0xffe8c2, 1.55);
 keyLight.position.set(5.2, 18.5, 7.5);
 keyLight.castShadow = true;
 keyLight.shadow.mapSize.set(2048, 2048);
@@ -74,11 +76,11 @@ keyLight.shadow.camera.bottom = -10.5;
 keyLight.shadow.bias = -0.0005;
 scene.add(keyLight);
 
-const lanternWarmA = new THREE.PointLight(0xffc95c, 2.8, 12, 1.5);
+const lanternWarmA = new THREE.PointLight(0xffb84d, 1.85, 11, 1.6);
 lanternWarmA.position.set(-3.6, 1.8, 0.2);
 scene.add(lanternWarmA);
 
-const lanternWarmB = new THREE.PointLight(0xffc95c, 2.8, 12, 1.5);
+const lanternWarmB = new THREE.PointLight(0xffb84d, 1.85, 11, 1.6);
 lanternWarmB.position.set(3.6, 1.8, 0.2);
 scene.add(lanternWarmB);
 
@@ -115,6 +117,7 @@ function createDiners() {
       visual,
       score: 0,
       bowls: 1,
+      bowlBounce: 0,
       eaten: 0,
       steals: 0,
       stunTimer: 0,
@@ -122,13 +125,15 @@ function createDiners() {
       restPos,
       pawPos,
       handPos: restPos.clone(),
+      liftStartPos: restPos.clone(),
+      liftProgress: 0,
       targetPos: restPos.clone(),
       chopState: 'idle', // 'idle' | 'telegraph' | 'reach' | 'retract' | 'tug' | 'recoil'
       chopTimer: 0,
-      pinch: 0, // 0 = open, 1 = pinched shut
+      pinch: 0,
       grabbedFood: null,
       aimFood: null,
-      aiCd: 1.45 + idx * 0.55,
+      aiCd: 1.15 + idx * 0.42,
     };
     diners.push(d);
     if (spec.isPlayer) player = d;
@@ -155,12 +160,14 @@ const state = {
   timeLeft: ROUND_TIME,
   finaleTimer: 0,
   swirlTimer: 0,
-  nextSwirlAt: 32.0,
-  nextLobsterAt: 36.0,
+  wagyuRainDone: false,
+  nextSwirlAt: 22.0,
+  nextLobsterAt: 29.0,
   fever: false,
   frenzyMeter: 0,
   frenzyTimer: 0,
   hitStop: 0,
+  hitFlash: 0,
   shake: 0,
   bannerTimer: 0,
   combo: 0,
@@ -177,6 +184,7 @@ const confetti2D = [];
 // ==================== FOOD SPAWNER & 3D BOWL STACK GROWTH ====================
 function addEatenBowl(diner) {
   diner.eaten++;
+  diner.bowlBounce = 0.36; // Tactile springy bounce across the entire porcelain stack!
   const desiredBowls = Math.min(9, 1 + Math.floor(diner.eaten / 2));
   while (diner.bowls < desiredBowls) {
     const b = new THREE.Mesh(diner.visual.bowlGeo, [diner.visual.mPorcelain, diner.visual.mPorcelainInside, diner.visual.mPorcelain]);
@@ -194,28 +202,35 @@ function resetBowlStack(diner) {
     diner.visual.bowlStack.remove(diner.visual.bowlStack.children[diner.visual.bowlStack.children.length - 1]);
   }
   diner.bowls = 1;
+  diner.bowlBounce = 0;
+  diner.visual.bowlStack.scale.set(1, 1, 1);
 }
 
 function spawnFood(kind, opts = {}) {
   const f = models.buildFood(kind);
   const ang = opts.angle !== undefined ? opts.angle : Math.random() * Math.PI * 2;
   const rad = opts.rad !== undefined ? opts.rad : 0.65 + Math.random() * (POT_RADIUS - 1.25);
-  const x = Math.cos(ang) * rad;
-  const z = POT_CENTER_Z + Math.sin(ang) * rad;
+  const x = opts.startX !== undefined ? opts.startX : Math.cos(ang) * rad;
+  const z = opts.startZ !== undefined ? opts.startZ : POT_CENTER_Z + Math.sin(ang) * rad;
+  const targetX = Math.cos(ang) * rad;
+  const targetZ = POT_CENTER_Z + Math.sin(ang) * rad;
 
   const item = {
     ...f,
     x,
     z,
-    y: opts.dropFromSky ? 4.4 : BROTH_Y + 0.05,
-    vy: opts.dropFromSky ? -2.0 : 0,
+    y: opts.dropFromSky ? 4.4 : opts.arcFromSteamer ? 1.8 : BROTH_Y + 0.05,
+    vy: opts.dropFromSky ? -2.0 : opts.arcFromSteamer ? 5.6 : 0,
+    arcVx: opts.arcFromSteamer ? (targetX - x) * 1.15 : 0,
+    arcVz: opts.arcFromSteamer ? (targetZ - z) * 1.15 : 0,
     angle: ang,
     orbitR: rad,
     orbitDir: Math.random() < 0.5 ? 1 : -1,
-    cook: opts.preCooked ? 0.82 : 0.12 + Math.random() * 0.28,
+    cook: opts.preCooked ? 0.82 : 0.14 + Math.random() * 0.28,
     perfect: !!opts.preCooked,
+    fromSpicySide: targetX < 0,
     bouncedOnce: false,
-    owner: null, // diner currently pulling/holding it
+    owner: null,
     removed: false,
     bobPhase: Math.random() * 6.28,
     life: kind === 'lobster' ? 14 : 22,
@@ -231,16 +246,16 @@ function populateInitialPot() {
   for (const f of foods) if (f.group.parent) foodsGroup.remove(f.group);
   foods = [];
 
-  // Inviting, colorful symmetrical opening layout right inside the gleaming Yin-Yang pot!
-  spawnFood('wagyu', { angle: 1.45, rad: 1.05, preCooked: true });   // Hero sizzling A5 Wagyu right in front of YOU!
-  spawnFood('shrimp', { angle: 0.42, rad: 1.55, preCooked: true });
-  spawnFood('dumpling', { angle: 2.55, rad: 1.45, preCooked: false });
+  // Inviting Gourmet Showcase Layout (Spicy Sichuan Left vs Creamy Golden Tonkotsu Right!)
+  spawnFood('wagyu', { angle: 1.50, rad: 1.05, preCooked: true });
+  spawnFood('shrimp', { angle: 2.35, rad: 1.50, preCooked: true });    // Spicy red side!
+  spawnFood('cheese', { angle: 0.35, rad: 1.45, preCooked: true });    // Creamy gold side stretchy cheese!
   spawnFood('naruto', { angle: -0.65, rad: 1.35, preCooked: true });
-  spawnFood('wagyu', { angle: -1.65, rad: 1.35, preCooked: false });
-  spawnFood('shrimp', { angle: -2.55, rad: 1.55, preCooked: false });
-  spawnFood('meatball', { angle: 0.95, rad: 1.95, preCooked: true });
-  spawnFood('pepper', { angle: -2.15, rad: 1.05, preCooked: false });
-  spawnFood('dumpling', { angle: -0.15, rad: 1.95, preCooked: false });
+  spawnFood('wagyu', { angle: -1.95, rad: 1.35, preCooked: false });   // Spicy red side!
+  spawnFood('dumpling', { angle: -0.10, rad: 1.85, preCooked: false });
+  spawnFood('meatball', { angle: 0.92, rad: 1.85, preCooked: true });
+  spawnFood('pepper', { angle: -2.45, rad: 1.15, preCooked: false });  // Fiery devil pepper in red broth!
+  spawnFood('shrimp', { angle: 2.95, rad: 1.75, preCooked: false });
 }
 
 // ==================== INPUT (ZERO-LATENCY RAYCAST SNATCH + PEPPER FLICK SABOTAGE + RAPID-TAP TUG-OF-WAR!) ====================
@@ -327,10 +342,18 @@ function handleTapAt(clientX, clientY, pointerId = null) {
     return;
   }
 
-  if (player.stunTimer > 0) return;
-  if (player.chopState !== 'idle' && player.chopState !== 'retract') return;
-
+  // Allow tapping a creamy-broth morsel while spicy-stunned to instantly SOOTHE & cool down!
   const { food: best, hit } = findFoodAtScreen(clientX, clientY);
+  if (player.stunTimer > 0) {
+    if (best && !best.isTrap && best.x >= 0) {
+      player.stunTimer = 0;
+      showBottomBanner('🥛', 'CREAMY BROTH SOOTHED THE HEAT!!', 1.8);
+      spawnPopup(new THREE.Vector3(best.x, 1.7, best.z), 'COOLED!!', '#7cf0ff', true);
+    } else {
+      return;
+    }
+  }
+  if (player.chopState !== 'idle' && player.chopState !== 'retract') return;
 
   // Ghost Pepper Sabotage Check: if touching a pepper, allow swipe-flick toward a rival!
   if (best && best.isTrap && pointerId !== null) {
@@ -491,18 +514,23 @@ function resolveTug(playerWon) {
     rival.chopState = 'recoil';
     rival.chopTimer = 0.55;
     rival.grabbedFood = null;
-    rival.stunTimer = 1.1;
-    state.hitStop = 0.05;
-    if (state.frenzyTimer <= 0) state.frenzyMeter = Math.min(100, state.frenzyMeter + 48);
+    rival.stunTimer = 1.2;
+    state.hitStop = 0.055;
+    state.hitFlash = 0.65;
+    if (state.frenzyTimer <= 0) state.frenzyMeter = Math.min(100, state.frenzyMeter + 52);
+    player.liftStartPos.copy(player.handPos);
+    player.liftProgress = 0;
     audio.tugWin();
     table.spawnSplash(tug.anchorPos.x, tug.anchorPos.z, 12, true);
-    state.shake = 0.45;
+    state.shake = 0.48;
     showBottomBanner('⚡', `STOLEN FROM ${rival.spec.name}!! 2×`, 2.0);
     spawnPopup(new THREE.Vector3(food.x, 1.9, food.z), 'TUG STEAL!!', '#2ec492', true);
   } else {
     rival.steals++;
     rival.chopState = 'retract';
     rival.grabbedFood = food;
+    rival.liftStartPos.copy(rival.handPos);
+    rival.liftProgress = 0;
     food.owner = rival;
     player.chopState = 'recoil';
     player.chopTimer = 0.45;
@@ -536,6 +564,8 @@ function completeFoodDelivery(diner, food) {
   }
 
   let pts = food.pts;
+  const isSpicy = food.fromSpicySide;
+  if (isSpicy) pts = Math.round(pts * 1.4); // REAL TWIN-BROTH BONUS: Left Spicy Red side awards +40% SPICY HEAT!
   if (food.perfect) pts = Math.round(pts * 1.5);
   if (food.tugBonus) pts = Math.round(pts * 1.8);
   if (diner.spec.isPlayer && state.frenzyTimer > 0) pts = Math.round(pts * 1.5);
@@ -547,28 +577,39 @@ function completeFoodDelivery(diner, food) {
 
   if (diner.spec.isPlayer) {
     state.combo++;
-    state.comboTimer = 3.0;
+    state.comboTimer = food.isCheese ? 5.2 : 3.2; // Stretchy Cheese extends combo timer!
     if (state.frenzyTimer <= 0) {
-      state.frenzyMeter = Math.min(100, state.frenzyMeter + (food.perfect ? 26 : 16));
+      const heatGain = (food.perfect ? 24 : 15) * (isSpicy ? 1.45 : 1.0);
+      state.frenzyMeter = Math.min(100, state.frenzyMeter + heatGain);
       if (state.frenzyMeter >= 100) {
         state.frenzyMeter = 0;
         state.frenzyTimer = 5.8;
+        state.hitFlash = 0.72;
         audio.grabYum(true, true);
         showBottomBanner('✨', 'GOLDEN CHOPSTICK FRENZY!!', 2.4);
         table.spawnSplash(0, POT_CENTER_Z, 12, true);
       }
     }
     audio.grabYum(food.perfect, food.isJackpot);
-    const tag = food.isJackpot ? `+${pts} KING LOBSTER!!` : food.perfect ? `+${pts} PERFECT!` : `+${pts} ${food.label}`;
+    const tag = food.isJackpot
+      ? `+${pts} KING LOBSTER!!`
+      : food.isCheese
+        ? `+${pts} CHEESE PULL!!`
+        : isSpicy && food.perfect
+          ? `+${pts} SPICY PERFECT!`
+          : food.perfect
+            ? `+${pts} PERFECT!`
+            : `+${pts} ${food.label}`;
     spawnPopup(
       new THREE.Vector3(diner.spec.bowlPos[0], 1.4, diner.spec.bowlPos[1] - 0.4),
       tag,
-      food.isJackpot ? '#ffe58a' : food.perfect ? '#2ec492' : '#fffaf0',
-      food.isJackpot || food.perfect
+      food.isJackpot ? '#ffe58a' : isSpicy ? '#ff8b4d' : food.perfect ? '#2ec492' : '#fffaf0',
+      food.isJackpot || food.perfect || food.isCheese
     );
     if (food.isJackpot) {
       showBottomBanner('🦞', 'GOLDEN KING LOBSTER FEAST!!', 2.2);
-      state.shake = 0.36;
+      state.shake = 0.38;
+      state.hitFlash = 0.55;
     }
   }
 }
@@ -581,18 +622,17 @@ function showBottomBanner(ico, text, dur = 2.0) {
   state.bannerTimer = dur;
 }
 
-let popSlot = 0;
 function spawnPopup(worldPos, text, color = '#ffe58a', big = false) {
   const p = worldPos.clone().project(camera);
   if (p.z > 1) return;
   const sx = (p.x * 0.5 + 0.5) * viewW;
   const sy = (-p.y * 0.5 + 0.5) * viewH;
-  const s = popSlot++ % 3;
-  const ox = s === 0 ? 0 : s === 1 ? -34 : 34;
-  if (popups2D.length >= 3) popups2D.shift();
+  // Nudge any existing popups upward so rapid combo callouts stack crisply with zero overlap!
+  for (const prev of popups2D) prev.y -= 28;
+  if (popups2D.length >= 2) popups2D.shift();
   popups2D.push({
-    x: Math.max(84, Math.min(viewW - 84, sx + ox)),
-    y: Math.max(115, Math.min(viewH - 118, sy - s * 26)),
+    x: Math.max(88, Math.min(viewW - 88, sx)),
+    y: Math.max(124, Math.min(viewH - 118, sy)),
     text,
     color,
     big,
@@ -724,18 +764,21 @@ function resetGame() {
   state.timeLeft = ROUND_TIME;
   state.finaleTimer = 0;
   state.swirlTimer = 0;
-  state.nextSwirlAt = 32.0;
-  state.nextLobsterAt = 36.0;
+  state.wagyuRainDone = false;
+  state.nextSwirlAt = 22.0;
+  state.nextLobsterAt = 29.0;
   state.fever = false;
   state.frenzyMeter = 0;
   state.frenzyTimer = 0;
   state.hitStop = 0;
+  state.hitFlash = 0;
   state.shake = 0;
   state.bannerTimer = 0;
   state.combo = 0;
   state.comboTimer = 0;
   state.winner = null;
   flyingPeppers.length = 0;
+  table.setCheesePull(false);
 
   audio.setFever(false);
   popups2D.length = 0;
@@ -748,8 +791,9 @@ function resetGame() {
   void frenzyFillEl.offsetWidth;
   frenzyFillEl.style.transition = '';
 
-  camera.position.set(0, 15.6, 9.0);
-  camera.lookAt(0, 0.35, -0.25);
+  // Lush 50° Pixar Izakaya Diorama Angle showing copper pot sides, steamer, teapot & BAO's chef hat!
+  camera.position.set(0, 12.6, 11.4);
+  camera.lookAt(0, 0.45, -0.35);
   updateHUD();
 }
 
@@ -796,10 +840,27 @@ function stepSimulation(dt, elapsed) {
       }
     }
 
-    // Periodic Brass Ladle Whirlpool Stir!
+    // Wave 1 Event (9s in): CHEF'S WAGYU RAIN launching out of the Bamboo Dim-Sum Steamer!!
+    if (!state.wagyuRainDone && state.timeLeft <= 36.0) {
+      state.wagyuRainDone = true;
+      audio.grabYum(true, true);
+      showBottomBanner('🥩', "CHEF'S WAGYU STEAMER RAIN!!", 2.3);
+      for (let w = 0; w < 4; w++) {
+        spawnFood('wagyu', {
+          angle: (w / 4) * Math.PI * 2 + 0.4,
+          rad: 1.0 + (w % 2) * 0.65,
+          preCooked: true,
+          arcFromSteamer: true,
+          startX: -3.45,
+          startZ: -4.65,
+        });
+      }
+    }
+
+    // Wave 2 Event: Periodic Brass Ladle Whirlpool Stir!
     if (state.timeLeft <= state.nextSwirlAt && state.nextSwirlAt > 5) {
       state.swirlTimer = 3.2;
-      state.nextSwirlAt -= 14.0;
+      state.nextSwirlAt -= 15.0;
       audio.whirlpoolStir();
       showBottomBanner('🥄', 'BROTH WHIRLPOOL STIR!!', 2.2);
     }
@@ -807,20 +868,20 @@ function stepSimulation(dt, elapsed) {
 
     // Dramatic Golden King Lobster Tail Drops!
     if (state.timeLeft <= state.nextLobsterAt && state.nextLobsterAt > 1) {
-      state.nextLobsterAt -= 13.5;
+      state.nextLobsterAt -= 13.0;
       const lob = spawnFood('lobster', { angle: Math.random() * 6.28, rad: 0.9, preCooked: true, dropFromSky: true });
-      table.spawnSplash(lob.x, lob.z, 18, true);
+      table.spawnSplash(lob.x, lob.z, 12, true);
       audio.brothSplash(true);
       showBottomBanner('🦞', 'KING LOBSTER DROPPED IN!!', 2.2);
     }
 
-    // Final 10-Second Golden Feast Fever!
+    // Final 10-Second Imperial Golden Banquet Fever!
     if (!state.fever && state.timeLeft <= 10.0) {
       state.fever = true;
       audio.setFever(true);
-      showBottomBanner('🔥', 'FINAL 10s · 2× GOLDEN FEVER!!', 2.4);
+      showBottomBanner('🔥', 'FINAL 10s · IMPERIAL 2× FEVER!!', 2.4);
       spawnFood('lobster', { angle: 1.2, rad: 1.0, preCooked: true, dropFromSky: true });
-      spawnFood('wagyu', { angle: 2.2, rad: 1.4, preCooked: true, dropFromSky: true });
+      spawnFood('cheese', { angle: 0.3, rad: 1.3, preCooked: true, dropFromSky: true });
     }
 
     if (state.timeLeft <= 0) {
@@ -828,10 +889,10 @@ function stepSimulation(dt, elapsed) {
       return;
     }
 
-    // Maintain a lively pot of 8–10 mouthwatering ingredients at all times!
+    // Maintain a rich gourmet pot of 9 ingredients including Stretchy Cheese Mochi!
     const activeCount = foods.filter((f) => !f.removed).length;
     if (activeCount < 9) {
-      const pool = ['wagyu', 'shrimp', 'dumpling', 'naruto', 'wagyu', 'meatball', 'shrimp', 'pepper'];
+      const pool = ['wagyu', 'shrimp', 'dumpling', 'naruto', 'cheese', 'meatball', 'wagyu', 'shrimp', 'pepper'];
       const kind = pool[Math.floor(Math.random() * pool.length)];
       spawnFood(kind, { dropFromSky: true });
     }
@@ -867,14 +928,20 @@ function stepSimulation(dt, elapsed) {
 
     if (f.owner) continue; // Controlled by chopsticks / tug-of-war
 
-    // Drop from sky splash into broth
+    // Drop from sky OR parabolic steamer launch splash into broth!
     if (f.y > BROTH_Y + 0.06 || f.vy !== 0) {
       f.vy -= 16 * dt;
       f.y += f.vy * dt;
+      f.x += (f.arcVx || 0) * dt;
+      f.z += (f.arcVz || 0) * dt;
       if (f.y <= BROTH_Y + 0.06) {
         f.y = BROTH_Y + 0.06;
         f.vy = 0;
-        table.spawnSplash(f.x, f.z, f.isJackpot ? 14 : 6, f.isJackpot);
+        f.arcVx = 0;
+        f.arcVz = 0;
+        f.orbitR = Math.max(0.65, Math.min(POT_RADIUS - 0.65, Math.hypot(f.x, f.z - POT_CENTER_Z)));
+        f.angle = Math.atan2(f.z - POT_CENTER_Z, f.x);
+        table.spawnSplash(f.x, f.z, f.isJackpot ? 10 : 5, f.isJackpot);
         if (state.phase === 'playing') audio.brothSplash(f.isJackpot);
       }
     } else {
@@ -882,13 +949,14 @@ function stepSimulation(dt, elapsed) {
       f.angle += f.orbitDir * swirlBoost * dt;
       f.x = Math.cos(f.angle) * f.orbitR;
       f.z = POT_CENTER_Z + Math.sin(f.angle) * f.orbitR;
+      f.fromSpicySide = f.x < 0;
       f.y = BROTH_Y + 0.05 + Math.sin(elapsed * 4.2 + f.bobPhase) * 0.045;
       f.group.rotation.y += dt * (f.isJackpot ? 2.4 : 0.7);
     }
 
-    // Visual Cooking Progress: turns rosy Wagyu -> sizzling golden-brown + glowing Perfect halo!
+    // Spicy Red Side cooks 35% faster!
     if (!f.isTrap && !f.perfect && state.phase === 'playing') {
-      f.cook += dt * 0.14;
+      f.cook += dt * (f.fromSpicySide ? 0.19 : 0.14);
       if (f.cook >= 0.65) {
         f.perfect = true;
         if (f.kind === 'wagyu' && f.mainMat) {
@@ -932,7 +1000,7 @@ function stepSimulation(dt, elapsed) {
             d.chopState = 'telegraph';
             d.chopTimer = pick.isJackpot ? 0.55 : 0.68;
           }
-          d.aiCd = (state.fever ? 1.35 : 1.85) + Math.random() * 1.15;
+          d.aiCd = (state.fever ? 1.05 : 1.48) + Math.random() * 0.85;
         }
       } else if (d.chopState === 'telegraph') {
         d.chopTimer -= dt;
@@ -968,16 +1036,29 @@ function stepSimulation(dt, elapsed) {
               continue;
             }
           }
-          // Check if another rival is ALREADY telegraphing this exact food when YOU grab a Jackpot/Wagyu/Shrimp!
-          const contestingRival = d.spec.isPlayer && !tug.active && !f.isTrap && (f.isJackpot || f.kind === 'wagyu' || f.kind === 'shrimp')
+          // Check if another rival is ALREADY telegraphing this exact food!
+          // On Wagyu/Shrimp/Lobster -> EPIC 3D CHOPSTICK TUG-OF-WAR!! On other foods -> SLAP-PARRY STEAL (+80)!!
+          const contestingRival = d.spec.isPlayer && !tug.active && !f.isTrap
             ? diners.find((o) => !o.spec.isPlayer && o.aimFood === f && (o.chopState === 'telegraph' || o.chopState === 'reach'))
             : null;
           if (contestingRival) {
-            startTugOfWar(f, contestingRival);
-            continue;
+            if (f.isJackpot || f.kind === 'wagyu' || f.kind === 'shrimp') {
+              startTugOfWar(f, contestingRival);
+              continue;
+            } else {
+              // Crisp CHOPSTICK PARRY!! Knock rival's chopsticks away with sparks!
+              contestingRival.chopState = 'recoil';
+              contestingRival.chopTimer = 0.55;
+              contestingRival.aimFood = null;
+              contestingRival.stunTimer = 0.8;
+              player.score += 80;
+              audio.tugClack(0.8);
+              table.spawnSplash(f.x, f.z, 8, true);
+              spawnPopup(new THREE.Vector3(f.x, 1.8, f.z), 'PARRY!! +80', '#3ce0ff', true);
+            }
           }
 
-          // Hilarious Bouncy Beef Meatball Mechanic (auto-caught on 1 tap during Golden Frenzy!)
+          // Hilarious Bouncy Beef Meatball Skewer (auto-caught on 1 tap during Golden Frenzy!)
           if (f.isBouncy && !f.bouncedOnce && d.spec.isPlayer && state.frenzyTimer <= 0) {
             f.bouncedOnce = true;
             f.vy = 5.4;
@@ -987,31 +1068,52 @@ function stepSimulation(dt, elapsed) {
             table.spawnSplash(f.x, f.z, 5, false);
             spawnPopup(new THREE.Vector3(f.x, 1.5, f.z), 'BOING! TAP AGAIN!', '#ffe58a', false);
             d.chopState = 'retract';
+            d.liftStartPos.copy(d.handPos);
+            d.liftProgress = 0;
             d.aimFood = null;
           } else if (!f.owner) {
             f.owner = d;
+            f.grabOrigin = new THREE.Vector3(f.x, BROTH_Y + 0.05, f.z);
             d.grabbedFood = f;
             d.chopState = 'retract';
+            d.liftStartPos.copy(d.handPos);
+            d.liftProgress = 0;
             d.pinch = 1.0;
             table.spawnSplash(f.x, f.z, f.isJackpot ? 10 : 5, f.isJackpot || (d.spec.isPlayer && state.frenzyTimer > 0));
             if (d.spec.isPlayer) audio.brothSplash(f.isJackpot);
           } else {
             d.chopState = 'retract';
+            d.liftStartPos.copy(d.handPos);
+            d.liftProgress = 0;
           }
         } else {
           d.chopState = 'retract';
+          d.liftStartPos.copy(d.handPos);
+          d.liftProgress = 0;
         }
         d.aimFood = null;
       }
     } else if (d.chopState === 'retract') {
-      const bowlTarget = new THREE.Vector3(d.spec.bowlPos[0], 0.95 + d.bowls * 0.16, d.spec.bowlPos[1]);
+      // LUSH 3D PARABOLIC ARC HIGH OVER THE BRASS POT RIM -> DIP TOWARD SAUCE -> PLOP INTO BOWL STACK!
+      const bowlTarget = new THREE.Vector3(d.spec.bowlPos[0], 0.82 + d.bowls * 0.16, d.spec.bowlPos[1]);
       const dest = d.grabbedFood ? bowlTarget : d.restPos;
-      const pullSpd = d.spec.isPlayer && state.frenzyTimer > 0 ? 24 : 18;
-      d.handPos.lerp(dest, Math.min(1, pullSpd * dt));
+      const speedMul = d.spec.isPlayer && state.frenzyTimer > 0 ? 4.6 : 3.4;
+      d.liftProgress = Math.min(1, d.liftProgress + dt * speedMul);
+      const u = d.liftProgress;
+      const ease = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+      d.handPos.lerpVectors(d.liftStartPos, dest, ease);
+      // Graceful 1.8m arc lifting food cleanly ABOVE the copper pot rim (zero wall clipping!)
+      d.handPos.y += Math.sin(u * Math.PI) * (d.grabbedFood ? 1.85 : 0.75);
+
       if (d.grabbedFood && !d.grabbedFood.removed) {
-        d.grabbedFood.group.position.copy(d.handPos).add(new THREE.Vector3(0, -0.10, 0));
+        d.grabbedFood.group.position.copy(d.handPos).add(new THREE.Vector3(0, -0.08, 0));
+        // Real 3D Stretchy Melted Cheese Strand pulling out of the simmering pot!
+        if (d.grabbedFood.isCheese && d.spec.isPlayer && u < 0.68 && d.grabbedFood.grabOrigin) {
+          table.setCheesePull(true, d.grabbedFood.grabOrigin, d.grabbedFood.group.position);
+        }
       }
-      if (d.handPos.distanceTo(dest) < 0.35) {
+      if (u >= 1) {
+        if (d.grabbedFood && d.grabbedFood.isCheese && d.spec.isPlayer) table.setCheesePull(false);
         if (d.grabbedFood) {
           completeFoodDelivery(d, d.grabbedFood);
           d.grabbedFood = null;
@@ -1046,6 +1148,15 @@ function stepSimulation(dt, elapsed) {
     d.visual.stickR.position.x = spread;
     d.visual.stickL.rotation.y = (1 - d.pinch) * 0.07;
     d.visual.stickR.rotation.y = -(1 - d.pinch) * 0.07;
+
+    // Springy Bowl-Stack Bounce when a new delicacy plops in!
+    if (d.bowlBounce > 0.005) {
+      d.bowlBounce *= Math.exp(-11 * dt);
+      const sq = Math.sin(d.bowlBounce * 18) * d.bowlBounce * 0.55;
+      d.visual.bowlStack.scale.set(1 + sq * 0.55, 1 - sq, 1 + sq * 0.55);
+    } else {
+      d.visual.bowlStack.scale.set(1, 1, 1);
+    }
 
     // Expressive Diner Head, Waving Paws & Center-Stage Crowned Winner Spotlight!
     const v = d.visual;
@@ -1090,11 +1201,12 @@ function resize() {
   renderer.setSize(viewW, viewH, false);
   const aspect = viewW / viewH;
   camera.aspect = aspect;
-  // Wide aspect-aware horizontal framing: guarantees ALL 4 diners, chopsticks, lanterns, steamer & teapot sit 100% unclipped on BOTH 390x844 & 360x640!
-  const targetHalfTanX = 0.312;
+  // Aspect-aware horizontal framing tuned for our lush 50° Pixar Izakaya Diorama angle!
+  const targetHalfTanX = 0.295;
   const vFovRad = 2 * Math.atan(targetHalfTanX / Math.max(0.42, aspect));
-  camera.fov = Math.max(46, Math.min(68, THREE.MathUtils.radToDeg(vFovRad)));
+  camera.fov = Math.max(44, Math.min(64, THREE.MathUtils.radToDeg(vFovRad)));
   camera.updateProjectionMatrix();
+  postFX.resize(Math.floor(viewW * dpr), Math.floor(viewH * dpr));
 
   fxCanvas.width = Math.floor(viewW * dpr);
   fxCanvas.height = Math.floor(viewH * dpr);
@@ -1114,9 +1226,10 @@ function drawOverlay2D(dt, elapsed) {
   // 1. Live Rival Score Tags + Cook Doneness Sparkle Arcs + Aim Telegraph Rings + Tug-of-War Clash Sparks!
   if (state.phase === 'playing') {
     const leader = getSortedDiners()[0];
-    // Compact floating score badges beside rival diners (keeps 4-player rivalry electric!)
+    // Compact floating score badges beside rival diners (keeps 4-player rivalry electric; hides top badge cleanly during tug-of-war!)
     for (const d of diners) {
       if (d.spec.isPlayer) continue;
+      if (tug.active && d.spec.seatPos[1] < -2) continue;
       const p = projectToScreen(d.spec.seatPos[0], 1.72, d.spec.seatPos[1]);
       const tag = `${d === leader && d.score > 0 ? '♛ ' : ''}${d.spec.name} ${d.score}`;
       fxCtx.save();
@@ -1351,6 +1464,7 @@ function tick(now) {
     if (state.bannerTimer <= 0) bottomBannerEl.classList.add('hidden');
   }
   state.shake *= Math.exp(-11 * rawDt);
+  state.hitFlash *= Math.exp(-9 * rawDt);
 
   if (state.phase === 'finale') {
     state.finaleTimer += rawDt;
@@ -1364,23 +1478,27 @@ function tick(now) {
   } else {
     stepSimulation(rawDt, elapsed);
   }
-  // Hide swirling ladle during active Tug-of-War so it never clips clashing chopsticks!
   const ladleSwirl = (!tug.active && state.swirlTimer > 0) ? Math.min(1, state.swirlTimer) : 0;
   table.update(rawDt, elapsed, ladleSwirl, state.fever);
 
-  // Dynamic camera: subtle Tug-of-War zoom + Clean Center-Stage Winner Spotlight!
+  // Lush 50° Pixar Izakaya Diorama Camera + Tug-of-War Zoom + Center-Stage Winner Spotlight!
   const sx = state.shake > 0.01 ? (Math.random() - 0.5) * state.shake * 0.42 : 0;
   const sy = state.shake > 0.01 ? (Math.random() - 0.5) * state.shake * 0.32 : 0;
-  const wantY = tug.active ? 12.8 : state.phase === 'finale' ? 14.2 : 15.6;
-  const wantZ = tug.active ? 7.2 : state.phase === 'finale' ? 8.0 : 9.0;
-  const wantLookZ = state.phase === 'finale' ? -0.95 : -0.25;
+  const wantY = tug.active ? 10.6 : state.phase === 'finale' ? 11.4 : 12.6;
+  const wantZ = tug.active ? 9.4 : state.phase === 'finale' ? 10.2 : 11.4;
+  const wantLookZ = state.phase === 'finale' ? -0.95 : -0.35;
   camera.position.x += (sx - camera.position.x) * Math.min(1, 8 * rawDt);
   camera.position.y += (wantY + sy - camera.position.y) * Math.min(1, 5.0 * rawDt);
   camera.position.z += (wantZ - camera.position.z) * Math.min(1, 5.0 * rawDt);
-  camera.lookAt(0, 0.35, wantLookZ);
+  camera.lookAt(0, 0.45, wantLookZ);
+
+  // Reactive Post-FX Bloom & Warm Vignette
+  fx.fever += (((state.fever || state.frenzyTimer > 0) ? 1.0 : 0.0) - fx.fever) * Math.min(1, 5 * rawDt);
+  fx.tug += ((tug.active ? 1.0 : 0.0) - fx.tug) * Math.min(1, 8 * rawDt);
+  fx.hit = state.hitFlash;
 
   updateHUD();
-  renderer.render(scene, camera);
+  postFX.render(scene, camera, fx);
   drawOverlay2D(rawDt, elapsed);
 }
 
