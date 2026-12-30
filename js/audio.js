@@ -1,5 +1,6 @@
-// Festive Izakaya Pentatonic Shamisen-Marimba Party Soundtrack + Tactile Chopstick Clacks, Broth Sizzle & Tug-of-War SFX!
+// Festive Izakaya Pentatonic Shamisen-Marimba Party Soundtrack + Tactile Chopstick Clacks, Ascending Combo Chimes, Ceramic Bowl Clinks & Tug-of-War SFX!
 const NOTE = (n) => 440 * Math.pow(2, (n - 69) / 12);
+const PENTA = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21];
 
 export class HotpotAudio {
   constructor() {
@@ -27,11 +28,11 @@ export class HotpotAudio {
       this.comp.connect(c.destination);
 
       this.music = c.createGain();
-      this.music.gain.value = 0.24;
+      this.music.gain.value = 0.23;
       this.music.connect(this.master);
 
       this.sfx = c.createGain();
-      this.sfx.gain.value = 0.96;
+      this.sfx.gain.value = 0.98;
       this.sfx.connect(this.master);
 
       const len = c.sampleRate * 1.0;
@@ -101,9 +102,8 @@ export class HotpotAudio {
 
   _schedule() {
     const c = this.ctx;
-    const bpm = this.fever ? 140 : 124;
+    const bpm = this.fever ? 142 : 124;
     const stepDur = 60 / bpm / 4;
-    // Playful Major Pentatonic Festival Shamisen / Taiko / Woodblock Groove!
     const taiko = [1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 1, 0];
     const shamisen = [74, -1, 76, 79, -1, 81, 79, -1, 76, 74, 79, -1, 86, -1, 81, -1];
     const bass = [50, -1, 57, -1, 55, -1, 57, -1, 50, -1, 57, -1, 62, -1, 57, 55];
@@ -127,25 +127,59 @@ export class HotpotAudio {
   chopClack() {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
-    // Crisp wooden bamboo chopstick CLACK!
-    this._tone(1180, t, 0.045, { type: 'triangle', gain: 0.26, glide: 740 });
-    this._tone(1620, t + 0.02, 0.04, { type: 'sine', gain: 0.16, glide: 980 });
+    this._tone(1240, t, 0.042, { type: 'triangle', gain: 0.26, glide: 760 });
+    this._tone(1740, t + 0.018, 0.036, { type: 'sine', gain: 0.16, glide: 1020 });
   }
 
   brothSplash(big = false) {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
-    this._noise(t, big ? 0.28 : 0.14, { type: 'bandpass', freq: big ? 1600 : 2200, sweep: 620, q: 1.0, gain: big ? 0.32 : 0.18 });
-    this._tone(big ? 280 : 360, t, 0.11, { type: 'sine', gain: 0.22, glide: big ? 680 : 540 });
+    this._noise(t, big ? 0.28 : 0.14, { type: 'bandpass', freq: big ? 1650 : 2300, sweep: 640, q: 1.0, gain: big ? 0.32 : 0.19 });
+    this._tone(big ? 290 : 380, t, 0.11, { type: 'sine', gain: 0.22, glide: big ? 720 : 580 });
   }
 
-  grabYum(perfect = false, jackpot = false) {
+  // Tactile ceramic porcelain bowl clink + sizzling pop when a morsel lands in your stack!
+  bowlClink(combo = 1) {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
-    const notes = jackpot ? [74, 79, 81, 86, 91] : perfect ? [74, 79, 81, 86] : [74, 79, 81];
-    notes.forEach((n, i) => {
-      this._tone(NOTE(n), t + i * 0.045, jackpot ? 0.42 : 0.22, { type: 'triangle', gain: jackpot ? 0.22 : 0.17 });
+    const semi = PENTA[Math.min(PENTA.length - 1, Math.max(0, combo - 1))];
+    const base = NOTE(81 + semi * 0.5);
+    this._tone(base, t, 0.08, { type: 'sine', gain: 0.16, glide: base * 1.06 });
+    this._tone(base * 2.1, t, 0.055, { type: 'triangle', gain: 0.09 });
+  }
+
+  // Ascending Pentatonic Combo Chime — every consecutive snatch sounds more euphoric!
+  grabYum(perfect = false, jackpot = false, combo = 1) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    const lift = Math.min(9, Math.max(0, combo - 1));
+    const semi = PENTA[lift];
+    const root = 69 + Math.min(12, semi);
+    const intervals = jackpot ? [0, 4, 7, 12, 16] : perfect ? [0, 4, 7, 12] : [0, 4, 7];
+    intervals.forEach((iv, i) => {
+      this._tone(NOTE(root + iv), t + i * 0.042, jackpot ? 0.44 : 0.22, {
+        type: 'triangle',
+        gain: jackpot ? 0.23 : 0.17,
+      });
+      if (perfect || jackpot) {
+        this._tone(NOTE(root + iv + 12), t + i * 0.042, 0.14, { type: 'sine', gain: 0.07 });
+      }
     });
+  }
+
+  cheesePull() {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this._tone(340, t, 0.26, { type: 'sine', gain: 0.20, glide: 920 });
+    this._tone(680, t + 0.14, 0.12, { type: 'triangle', gain: 0.16, glide: 1180 });
+  }
+
+  parryClang() {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this._tone(1480, t, 0.10, { type: 'triangle', gain: 0.30, glide: 980 });
+    this._tone(2340, t, 0.16, { type: 'sine', gain: 0.18, glide: 1960 });
+    this._tone(NOTE(88), t + 0.04, 0.22, { type: 'sine', gain: 0.16 });
   }
 
   meatballBoing() {
@@ -158,7 +192,6 @@ export class HotpotAudio {
   spicyWhistle() {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
-    // Hilarious steam-kettle whistle out the ears!
     this._tone(620, t, 0.45, { type: 'sine', gain: 0.22, glide: 1960 });
     this._noise(t, 0.42, { type: 'highpass', freq: 3800, gain: 0.22 });
   }
@@ -166,15 +199,16 @@ export class HotpotAudio {
   tugClack(progress = 0.5) {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
-    this._tone(880 + progress * 650, t, 0.055, { type: 'triangle', gain: 0.28, glide: 620 });
+    this._tone(880 + progress * 720, t, 0.055, { type: 'triangle', gain: 0.30, glide: 620 });
+    this._tone(1520 + progress * 640, t, 0.04, { type: 'sine', gain: 0.14 });
   }
 
   tugWin() {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
-    this._tone(260, t, 0.14, { type: 'sine', gain: 0.36, glide: 920 });
-    [79, 81, 86, 91].forEach((n, i) => {
-      this._tone(NOTE(n), t + 0.04 + i * 0.045, 0.34, { type: 'triangle', gain: 0.20 });
+    this._tone(260, t, 0.14, { type: 'sine', gain: 0.36, glide: 960 });
+    [79, 81, 86, 91, 93].forEach((n, i) => {
+      this._tone(NOTE(n), t + 0.04 + i * 0.042, 0.34, { type: 'triangle', gain: 0.20 });
     });
   }
 
