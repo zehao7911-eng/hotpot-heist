@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#3a1812" />
+  <title>HOTPOT HEIST! — 4-Player 3D Chopstick Tug-of-War Party</title>
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <div id="game-shell">
+    <canvas id="gl-canvas" aria-label="Hotpot Heist 3D Dining Table"></canvas>
+    <canvas id="fx-canvas" aria-hidden="true"></canvas>
+
+    <!-- ULTRA-CLEAN LACQUER & GOLD TOP HUD -->
+    <header id="hud-top">
+      <div id="score-pill" class="lacquer-pill">
+        <span class="bowl-ico" aria-hidden="true">🍜</span>
+        <span id="player-score">0</span>
+        <span id="player-rank" class="rank-chip">#1</span>
+      </div>
+
+      <div id="timer-pill" class="lacquer-pill center-pill">
+        <span id="phase-tag">FEAST</span>
+        <span class="pill-sep">·</span>
+        <span id="timer-value">00:45</span>
+      </div>
+
+      <button id="mute-btn" class="lacquer-circle-btn" type="button" aria-label="Toggle Sound">
+        <svg id="icon-sound-on" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor"></polygon>
+          <path d="M15.5 8.5a5 5 0 0 1 0 7"></path>
+          <path d="M18.8 5.2a9.5 9.5 0 0 1 0 13.6"></path>
+        </svg>
+        <svg id="icon-sound-off" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" hidden>
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor"></polygon>
+          <line x1="22" y1="9" x2="16" y2="15"></line>
+          <line x1="16" y1="9" x2="22" y2="15"></line>
+        </svg>
+      </button>
+    </header>
+
+    <!-- LIVE CHOPSTICK TUG-OF-WAR CLASH BAR (POPS CLEANLY WHEN 2 DINERS GRAB THE SAME TREASURE!) -->
+    <div id="tug-overlay" class="hidden" aria-live="assertive">
+      <div class="tug-title">CHOPSTICK CLASH! TAP FAST!!</div>
+      <div class="tug-track">
+        <div id="tug-fill"></div>
+        <div id="tug-knot">⚡</div>
+      </div>
+      <div class="tug-labels">
+        <span>YOU</span>
+        <span id="tug-rival-name">KOBE</span>
+      </div>
+    </div>
+
+    <!-- CONTEXTUAL BOTTOM LACQUER BANNER (SITS CLEANLY ON FOREGROUND WALNUT STRIP!) -->
+    <div id="bottom-banner" class="hidden" aria-live="polite">
+      <span id="banner-ico" class="banner-ico">★</span>
+      <span id="banner-text">KING LOBSTER SPLASHED IN!!</span>
+    </div>
+
+    <!-- 4-DINER HOT-POT KING PODIUM SCORECARD -->
+    <section id="result-panel" class="hidden" aria-live="polite">
+      <div class="podium-card">
+        <div class="podium-header">
+          <div id="res-place" class="podium-rank">1ST</div>
+          <div class="podium-titles">
+            <div id="res-kicker" class="podium-kicker">HOT-POT CHAMPION!</div>
+            <h2 id="res-headline">BAO RULES THE TABLE!</h2>
+          </div>
+        </div>
+        <div id="podium-list" class="standings-list"></div>
+        <button id="btn-replay" class="lacquer-cta" type="button">EAT AGAIN!</button>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
