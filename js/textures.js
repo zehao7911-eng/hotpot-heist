@@ -394,6 +394,84 @@ function createIzakayaSignTex() {
   return finishTex(c, 1, 1);
 }
 
+// 11. Ribbed Painted Paper Chochin Lantern Texture (Warm Sunset Glow Gradient + Delicate Red Ribs + Gold Emblem!)
+function createLanternPaperTex() {
+  const W = 256;
+  const H = 256;
+  const c = makeCanvas(W, H);
+  const g = c.getContext('2d');
+  const grad = g.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0.0, '#ff8e47');
+  grad.addColorStop(0.25, '#ffd478');
+  grad.addColorStop(0.55, '#fff5cc');
+  grad.addColorStop(0.85, '#ffbe59');
+  grad.addColorStop(1.0, '#e85d38');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, W, H);
+  // Crisp paper bamboo ribs
+  g.fillStyle = 'rgba(166, 42, 24, 0.36)';
+  for (let y = 24; y < H; y += 26) {
+    g.fillRect(0, y, W, 3);
+  }
+  // Crimson festive bands top & bottom
+  g.fillStyle = '#c4242b';
+  g.fillRect(0, 0, W, 22);
+  g.fillRect(0, H - 22, W, 22);
+  return finishTex(c, 1, 1);
+}
+
+// 12. Sesame-Glazed Teriyaki Meatball Texture (Glossy Caramel Glaze + Toasted White Sesame Seeds + Chive Specks!)
+function createMeatballTex() {
+  const S = 256;
+  const c = makeCanvas(S, S);
+  const g = c.getContext('2d');
+  const grad = g.createRadialGradient(96, 84, 16, 128, 128, 140);
+  grad.addColorStop(0, '#c26938');
+  grad.addColorStop(0.55, '#8c3d1c');
+  grad.addColorStop(1, '#4f1e0c');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, S, S);
+  // Toasted white sesame seeds
+  g.fillStyle = '#fff3cf';
+  for (let i = 0; i < 48; i++) {
+    g.save();
+    g.translate(hash(i * 5.7) * S, hash(i * 9.3) * S);
+    g.rotate(hash(i * 13.1) * Math.PI);
+    g.beginPath();
+    g.ellipse(0, 0, 5.5, 2.8, 0, 0, Math.PI * 2);
+    g.fill();
+    g.restore();
+  }
+  // Tiny fresh chive specks
+  g.fillStyle = '#4ec45a';
+  for (let i = 0; i < 18; i++) {
+    g.fillRect(hash(i * 17.3) * S, hash(i * 21.1) * S, 6, 4);
+  }
+  return finishTex(c, 1, 1);
+}
+
+// 13. Golden-Seared Crispy Potsticker Dumpling Skin Texture (Caramelized Golden Bottom + Cream Pleat Top!)
+function createDumplingTex() {
+  const S = 256;
+  const c = makeCanvas(S, S);
+  const g = c.getContext('2d');
+  const grad = g.createLinearGradient(0, 0, 0, S);
+  grad.addColorStop(0.0, '#fff4d6');
+  grad.addColorStop(0.50, '#f5d293');
+  grad.addColorStop(0.82, '#d4863b');
+  grad.addColorStop(1.0, '#9e501b');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, S, S);
+  // Subtle toasted golden sear spots
+  for (let i = 0; i < 24; i++) {
+    g.fillStyle = 'rgba(176, 86, 26, 0.25)';
+    g.beginPath();
+    g.arc(hash(i * 7) * S, 130 + hash(i * 11) * 110, 8 + hash(i * 3) * 14, 0, Math.PI * 2);
+    g.fill();
+  }
+  return finishTex(c, 1, 1);
+}
+
 export function createHotpotTextures() {
   return {
     walnut: createWalnutTableTex(),
@@ -408,6 +486,9 @@ export function createHotpotTextures() {
     shoji: createShojiPaperTex(),
     cedarWall: createCedarWallTex(),
     signPlaque: createIzakayaSignTex(),
+    lanternPaper: createLanternPaperTex(),
+    meatball: createMeatballTex(),
+    dumpling: createDumplingTex(),
     lampPool: createRadialGlow('rgba(255, 226, 108, 0.92)', 'rgba(255, 186, 62, 0.40)', 'rgba(255, 160, 40, 0.0)'),
     shadow: createRadialGlow('rgba(28, 10, 6, 0.52)', 'rgba(28, 10, 6, 0.22)', 'rgba(28, 10, 6, 0.0)'),
     goldHalo: createRadialGlow('rgba(255, 235, 120, 0.96)', 'rgba(255, 195, 58, 0.42)', 'rgba(255, 170, 30, 0.0)'),
